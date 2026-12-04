@@ -149,7 +149,8 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
               },
             }
           : { type: "media", media: imageMedia(sceneArt(it.scene ?? "sunset"), it.caption ?? null, `C:\\emberzap\\status\\${key.id}.svg`) };
-      return { key, sender: s.jid, timestamp: t0 - it.ago, content, viewed: Boolean(it.viewed) };
+      // Os de mais de 24 h só existem porque foram salvos (os outros já teriam saído).
+      return { key, sender: s.jid, timestamp: t0 - it.ago, content, viewed: Boolean(it.viewed), saved: it.ago > 24 * HOUR };
     });
     contacts.set(s.jid, { name: s.name, avatar: s.photo ? avatarArt(s.name) : null, muted: Boolean(s.muted), items });
   }
@@ -188,14 +189,15 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
     return { mine: mine.filter((it) => it.timestamp > cut).map((it) => ({ ...it })), recent, viewed, muted };
   };
 
-  /** Todos os guardados (sem o corte de 24 h), uma entrada por pessoa, a mais recente primeiro. */
+  /** Os salvos (sem o corte de 24 h), uma entrada por pessoa, a mais recente primeiro. */
   const saved = (): StatusContact[] => {
     const out: StatusContact[] = [];
     for (const [jid, c] of contacts) {
-      if (!c.items.length) continue;
-      out.push({ jid, displayName: c.name, avatarUrl: c.avatar, items: c.items.map((it) => ({ ...it })), allViewed: true, muted: false });
+      const items = c.items.filter((it) => it.saved).map((it) => ({ ...it }));
+      if (items.length) out.push({ jid, displayName: c.name, avatarUrl: c.avatar, items, allViewed: true, muted: false });
     }
-    if (mine.length) out.push({ jid: "5511999990000@s.whatsapp.net", displayName: "Você", avatarUrl: null, items: mine.map((it) => ({ ...it })), allViewed: true, muted: false });
+    const mineSaved = mine.filter((it) => it.saved).map((it) => ({ ...it }));
+    if (mineSaved.length) out.push({ jid: "5511999990000@s.whatsapp.net", displayName: "Você", avatarUrl: null, items: mineSaved, allViewed: true, muted: false });
     const last = (c: StatusContact) => c.items[c.items.length - 1]?.timestamp ?? 0;
     return out.sort((a, b) => last(b) - last(a));
   };
@@ -222,6 +224,7 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
         timestamp: now(),
         content: { type: "text", text, backgroundColor: a.backgroundColor ?? "#7e57c2", font: Number(a.font ?? 0) },
         viewed: true,
+        saved: false,
       });
       changed();
     },
@@ -236,7 +239,7 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
       const media: Media = { ...imageMedia(url, a.caption?.trim() || null, path), fileName: name };
       if (kind === "video") Object.assign(media, { kind: "video", mime: "video/mp4", durationSecs: 15, thumbnail: null });
       await new Promise((r) => setTimeout(r, 400));
-      mine.push({ key: ownKey(), sender: "me", timestamp: now(), content: { type: "media", media }, viewed: true });
+      mine.push({ key: ownKey(), sender: "me", timestamp: now(), content: { type: "media", media }, viewed: true, saved: false });
       changed();
     },
 
@@ -245,6 +248,13 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
       const i = mine.findIndex((x) => x.key.id === key.id);
       if (i < 0) throw new Error("Esse status não existe mais.");
       mine.splice(i, 1);
+      changed();
+    },
+
+    save_status: async (a: { key?: MessageKey; saved?: boolean }) => {
+      const it = findKey(needKey(a));
+      if (!it) throw new Error("Esse status não existe mais.");
+      it.saved = Boolean(a.saved);
       changed();
     },
 

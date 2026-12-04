@@ -1,6 +1,6 @@
 //! Contrato do armazenamento local de conversas.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
@@ -9,7 +9,7 @@ use crate::chat_menu::{ChatListRecord, MessageMarks, MessageReceipt};
 use crate::link::LinkPreview;
 use crate::model::{
     Chat, ChatKind, ChatOverview, ChatPatch, Contact, GalleryQuery, GallerySort, GalleryTab, Media,
-    Message, MessageContent, MessageKey, MessageStatus, first_url, jid_user,
+    MediaKind, Message, MessageContent, MessageKey, MessageStatus, first_url, jid_user,
 };
 use crate::status::StatusItem;
 
@@ -148,7 +148,7 @@ pub trait ChatStore: Send + Sync {
         Ok(None)
     }
 
-    /// Apaga os status com `timestamp <= before` e devolve os removidos.
+    /// Apaga os status com `timestamp <= before`, menos os salvos, e devolve os removidos.
     fn purge_statuses(&self, _before: i64) -> Result<Vec<StatusItem>> {
         Ok(Vec::new())
     }
@@ -314,6 +314,64 @@ pub trait ChatStore: Send + Sync {
     /// prazo de cada uma.
     fn pinned_messages(&self, _chat: &str, _now: i64) -> Result<Vec<(MessageKey, i64)>> {
         Ok(Vec::new())
+    }
+
+    // Mídia em disco, organizada por pastas (`emberzap-wa`, módulo `storage`).
+
+    /// Comunidade do grupo (o jid do grupo pai); `None` = grupo comum.
+    fn set_chat_community(&self, _chat: &str, _community: Option<&str>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Grupos que fazem parte de uma comunidade.
+    fn community_chats(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+
+    /// SHA-256 (hex) do arquivo baixado da mensagem.
+    fn set_media_sha256(&self, _key: &MessageKey, _sha: &str) -> Result<()> {
+        Ok(())
+    }
+
+    /// Um arquivo já baixado com esse SHA-256 (a mesma mídia veio em outra conversa).
+    fn media_by_sha256(&self, _sha: &str) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
+
+    /// Todos os arquivos que o banco usa: mídia das mensagens, dos status e das prévias de link.
+    fn media_paths(&self) -> Result<Vec<PathBuf>> {
+        Ok(Vec::new())
+    }
+
+    /// Mensagens com arquivo baixado (de `chat`, ou de todas): chave, tipo e caminho.
+    fn downloaded_media(
+        &self,
+        _chat: Option<&str>,
+    ) -> Result<Vec<(MessageKey, MediaKind, PathBuf)>> {
+        Ok(Vec::new())
+    }
+
+    /// Esquece o arquivo baixado da mensagem; a mídia pode ser baixada de novo.
+    fn clear_media_path(&self, _key: &MessageKey) -> Result<()> {
+        Ok(())
+    }
+
+    /// O arquivo mudou de lugar: troca `from` por `to` onde o banco usa esse caminho.
+    fn move_media_path(&self, _from: &Path, _to: &Path) -> Result<usize> {
+        Ok(0)
+    }
+
+    /// Status salvos pelo usuário, de qualquer data, em ordem cronológica.
+    fn saved_statuses(&self) -> Result<Vec<StatusItem>> {
+        Ok(Vec::new())
+    }
+
+    fn set_status_saved(&self, _key: &MessageKey, _saved: bool) -> Result<()> {
+        Ok(())
+    }
+
+    fn status_saved(&self, _key: &MessageKey) -> Result<bool> {
+        Ok(false)
     }
 
     /// Recibos gravados da mensagem, um por destinatário.

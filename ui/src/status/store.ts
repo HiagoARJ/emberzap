@@ -208,7 +208,7 @@ export function openStatusViewer(jid: Jid, index?: number): void {
   }
 }
 
-/** Abre o visualizador sobre a lista "Salvos" (todos os status guardados, também os antigos). */
+/** Abre o visualizador sobre a lista "Salvos" (os status que o usuário salvou, também os antigos). */
 export function openSavedStatusViewer(list: StatusContact[], jid: Jid, index = 0): void {
   const queue = list.filter((x) => x.items.length > 0);
   const c = queue.findIndex((x) => x.jid === jid);

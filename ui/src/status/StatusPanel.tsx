@@ -156,7 +156,7 @@ export function StatusPanel({ onOpenChat, mountOverlays = true }: StatusPanelPro
       {tab === "saved" ? (
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">
           <p className="mx-5 mb-2 text-[13px] leading-snug text-muted">
-            Todos os status que chegaram ao EmberZap ficam guardados aqui, inclusive depois das 24 horas. Ficam só neste computador.
+            Status somem quando expiram (24 horas). Os que você salvar pelo marcador no topo do status ficam aqui, só neste computador.
           </p>
           {savedError ? (
             <div className="mx-5 mt-6 text-center text-[14px] text-muted">Não foi possível carregar os status salvos. {savedError}</div>
@@ -167,7 +167,7 @@ export function StatusPanel({ onOpenChat, mountOverlays = true }: StatusPanelPro
           ) : saved.length === 0 ? (
             <div className="mx-6 mt-10 flex flex-col items-center gap-3 text-center text-muted">
               <IconStatus size={40} strokeWidth={1.3} />
-              <span className="text-[14px]">Nenhum status guardado ainda.</span>
+              <span className="text-[14px]">Nenhum status salvo ainda.</span>
             </div>
           ) : (
             <List

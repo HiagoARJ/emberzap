@@ -583,12 +583,48 @@ pub struct Settings {
     pub auto_download: AutoDownloadRules,
     /// Regras de uma conversa; vencem as padrão (inclusive com a chave geral desligada).
     pub auto_download_overrides: BTreeMap<Jid, AutoDownloadRules>,
+    /// Armazenamento › por quanto tempo a mídia de canais e comunidades fica no disco depois
+    /// de baixada, em minutos; 0 = sem prazo.
+    pub community_media_ttl_minutes: u32,
     /// Fonte de emoji escolhida pelo usuário, copiada para `data_dir/fonts` por
     /// `import_emoji_font`; `None` = a embutida (Noto Color Emoji).
     pub custom_emoji_font_path: Option<String>,
     /// URL do protocolo de assets para `custom_emoji_font_path`; refeita em `get_settings`,
     /// nunca gravada.
     pub custom_emoji_font_url: Option<String>,
+}
+
+/// Seis horas: dá tempo de ver no mesmo dia.
+pub const DEFAULT_COMMUNITY_MEDIA_TTL_MINUTES: u32 = 6 * 60;
+/// Uma semana.
+pub const MAX_COMMUNITY_MEDIA_TTL_MINUTES: u32 = 7 * 24 * 60;
+
+/// Uso de uma pasta de `media\` (Configurações › Armazenamento).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaFolderUsage {
+    /// `stickers`, `chats`, `groups`, `community`, `status`, `status-saved`, `links`, `other`.
+    pub folder: String,
+    pub files: usize,
+    pub bytes: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaStorage {
+    pub path: String,
+    pub folders: Vec<MediaFolderUsage>,
+}
+
+/// Resultado de "Organizar e limpar agora".
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TidyResult {
+    pub moved: usize,
+    pub deduplicated: usize,
+    pub files_removed: usize,
+    pub bytes_removed: u64,
+    pub statuses_removed: usize,
 }
 
 /// Quais tipos baixar sozinhos, e até que tamanho (`DEFAULT_AUTO_DOWNLOAD` no `Default`).
@@ -650,6 +686,7 @@ impl Default for Settings {
             auto_download_enabled: true,
             auto_download: AutoDownloadRules::default(),
             auto_download_overrides: BTreeMap::new(),
+            community_media_ttl_minutes: DEFAULT_COMMUNITY_MEDIA_TTL_MINUTES,
             custom_emoji_font_path: None,
             custom_emoji_font_url: None,
         }
@@ -1318,6 +1355,7 @@ mod tests {
                     "document": false, "sticker": true, "maxSizeMb": 16
                 },
                 "autoDownloadOverrides": {},
+                "communityMediaTtlMinutes": 360,
                 "customEmojiFontPath": null,
                 "customEmojiFontUrl": null
             }),

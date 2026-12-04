@@ -684,7 +684,7 @@ async fn send_media(
 }
 
 /// Sobe o som (Ogg/Opus, já no formato do WhatsApp) da figurinha `key` e guarda uma cópia em
-/// `media/stkaudio-<id>.ogg`, o mesmo lugar onde o som recebido fica depois de baixado.
+/// `media\stickers\som\<id>.ogg`, o mesmo lugar onde o som recebido fica depois de baixado.
 pub(crate) async fn upload_sticker_sound(
     ctx: &Ctx,
     key: &MessageKey,
@@ -696,9 +696,7 @@ pub(crate) async fn upload_sticker_sound(
     })
     .await?;
     let duration_secs = media::ogg_opus_duration_secs(&bytes);
-    let cache = ctx
-        .media_dir
-        .join(format!("stkaudio-{}.ogg", safe_file_id(&key.id)));
+    let cache = crate::storage::sticker_sound_path(&ctx.media_dir, &key.id);
     let copy = bytes.clone();
     if let Err(e) = blocking(move || {
         if let Some(dir) = cache.parent() {
@@ -1677,17 +1675,9 @@ async fn remove_avatar_file(ctx: &Ctx, path: PathBuf) {
 }
 
 /// Apaga o arquivo baixado de uma mensagem removida, se estiver na pasta de
-/// mídia (arquivos enviados podem apontar para o original do usuário).
+/// mídia (arquivos enviados podem apontar para o original do usuário) e nada mais o usar.
 pub(crate) async fn remove_media_file(ctx: &Ctx, path: PathBuf) {
-    if !path.starts_with(&ctx.media_dir) {
-        return;
-    }
-    let result = blocking(move || Ok(std::fs::remove_file(path))).await;
-    if let Ok(Err(e)) = result
-        && e.kind() != std::io::ErrorKind::NotFound
-    {
-        log::debug!("mídia não apagada: {e}");
-    }
+    crate::storage::release(ctx, path).await;
 }
 
 /// Grava num arquivo temporário e renomeia, para a interface nunca ler um
@@ -1751,7 +1741,26 @@ async fn download_once(ctx: &Ctx, key: &MessageKey) -> Result<bool> {
         media.mime.clone()
     };
     let name = media::media_file_name(&key.id, &mime, media.file_name.as_deref());
-    let path = ctx.media_dir.join(name);
+    let sha256 = media::proto_downloadable(&proto)
+        .file_sha256()
+        .filter(|h| !h.is_empty())
+        .map(<[u8]>::to_vec);
+    let (store, media_dir, chat, kind, hash) = (
+        ctx.store.clone(),
+        ctx.media_dir.clone(),
+        key.chat.clone(),
+        media.kind,
+        sha256.clone(),
+    );
+    let (path, ready) = blocking(move || {
+        crate::storage::place(&*store, &media_dir, &chat, kind, &name, hash.as_deref())
+    })
+    .await?;
+    if ready {
+        return finish_download(ctx, &key, path, sha256)
+            .await
+            .map(|()| true);
+    }
     let partial = partial_path(&path);
 
     let create_at = partial.clone();
@@ -1790,17 +1799,34 @@ async fn download_once(ctx: &Ctx, key: &MessageKey) -> Result<bool> {
     if !matches!(&current.content, MessageContent::Media(m) if m.opaque == opaque) {
         return Ok(false);
     }
+    finish_download(ctx, &key, path, sha256).await?;
+    Ok(true)
+}
+
+/// Grava o arquivo (e o hash dele, para outras conversas reaproveitarem) e avisa a interface.
+async fn finish_download(
+    ctx: &Ctx,
+    key: &MessageKey,
+    path: PathBuf,
+    sha256: Option<Vec<u8>>,
+) -> Result<()> {
     let (stored_key, stored_path) = (key.clone(), path.clone());
     with_store(ctx, move |store| {
-        store.set_media_path(&stored_key, &stored_path)
+        store.set_media_path(&stored_key, &stored_path)?;
+        if let Some(sha) = sha256 {
+            store.set_media_sha256(&stored_key, &crate::storage::hex(&sha))?;
+        }
+        Ok(())
     })
     .await?;
     ctx.emit(Event::MediaDownloaded {
         key: key.clone(),
         path,
     });
-    ctx.emit(Event::MessagesChanged { chat: key.chat });
-    Ok(true)
+    ctx.emit(Event::MessagesChanged {
+        chat: key.chat.clone(),
+    });
+    Ok(())
 }
 
 #[cfg(test)]

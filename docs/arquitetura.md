@@ -369,7 +369,7 @@ interface relê; se é passageiro (digitando, presença, QR), vai no evento.**
 | `chats.db` | `emberzap-store` | conversas, mensagens, reações, contatos |
 | `demo.db` | `emberzap-store` (app com `--demo`) | dados falsos da demonstração |
 | `session.db` | `whatsapp-rust` (via `emberzap-wa`) | chaves e estado do aparelho vinculado |
-| `media\` | `emberzap-wa` | arquivos baixados e enviados |
+| `media\` | `emberzap-wa` (`storage.rs`) | mídia baixada, em pastas: `stickers\` (uma cópia por figurinha, pelo SHA-256), `chats\<contato>\`, `groups\<grupo>\`, `community\<nome>\` (canais e grupos de comunidade, apagada depois do prazo), `status\<pessoa>\` (sai quando o status expira), `status\salvos\<pessoa>\` e `links\` |
 | `avatars\` | `emberzap-wa` | fotos de perfil |
 | `notification-icon.png` | `emberzap-desktop` | ícone dos toasts |
 | `logs\emberzap.log` (+ `.1`…`.4`) | app Tauri (`logging.rs`) | log de diagnóstico, 5 MB por arquivo, JIDs/números mascarados |
@@ -383,5 +383,7 @@ mensagens novas (ao vivo ou da fila offline), nunca para o histórico. A mesma f
 (`thumbnail_direct_path`, comum no histórico) são buscadas sob demanda por
 `MediaCommand::FetchThumbnails`, que o app envia ao listar mensagens e a galeria
 (`crates/wa/src/thumbnails.rs`).
+
+A mesma foto ou vídeo em outra conversa vira um hard link para o arquivo já baixado (`messages.media_sha256`). Um arquivo só sai do disco quando nada no banco aponta mais para ele: a limpeza (`storage::sweep`, ao conectar e a cada 15 min) esquece a mídia de comunidade vencida, apaga os status expirados não salvos e depois remove o que sobrou. Dados de uma versão antiga, com tudo solto em `media\`, são organizados uma vez antes da sessão (marca `media\.organizado-v1`) ou pelo botão "Organizar e limpar agora" das configurações.
 
 A CLI aceita `--data-dir` para apontar outra pasta.

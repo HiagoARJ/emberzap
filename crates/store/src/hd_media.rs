@@ -54,7 +54,7 @@ pub(crate) fn upgrade(conn: &Connection, key: &MessageKey, media: &Media) -> Res
                 media_height = :height, \
                 media_caption = COALESCE(NULLIF(:caption, ''), media_caption), \
                 media_thumbnail = COALESCE(:thumbnail, media_thumbnail), \
-                media_local_path = :local_path, media_opaque = :opaque \
+                media_local_path = :local_path, media_sha256 = NULL, media_opaque = :opaque \
              WHERE chat = :chat AND id = :id AND from_me = :from_me AND content_type = 1",
         )?
         .execute(named_params! {

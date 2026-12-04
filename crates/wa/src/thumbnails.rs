@@ -268,7 +268,7 @@ async fn fetch_link_image(ctx: &Ctx, key: &MessageKey) -> Result<bool> {
         .filter(char::is_ascii_alphanumeric)
         .take(64)
         .collect();
-    let path = ctx.media_dir.join(format!("link-{safe_id}.{ext}"));
+    let path = crate::storage::links_dir(&ctx.media_dir).join(format!("link-{safe_id}.{ext}"));
     let target = path.clone();
     outbound::blocking(move || {
         std::fs::create_dir_all(target.parent().unwrap_or(Path::new(".")))?;

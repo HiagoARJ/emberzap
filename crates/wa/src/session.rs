@@ -443,6 +443,14 @@ async fn run_once(
 ) -> Outcome {
     let state = Arc::new(SessionState::new(sink.clone()));
     state.set(ConnectionState::Starting);
+    // Antes de qualquer download: organiza a pasta de mídia antiga e faz a primeira limpeza.
+    crate::storage::prepare(
+        store,
+        &config.data_dir.join("media"),
+        config.auto_download.get().community_ttl(),
+        sink,
+    )
+    .await;
 
     let (bot, events) = match build_bot(config, &state).await {
         Ok(built) => built,

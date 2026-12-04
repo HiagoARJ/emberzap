@@ -101,6 +101,7 @@ impl Inbound {
                 self.emit_account(None);
                 self.refresh_group_names();
                 crate::status::on_connected(&self.ctx);
+                crate::storage::on_connected(&self.ctx);
                 crate::channels::on_connected(&self.ctx);
             }
             WaEvent::SelfPushNameUpdated(update) => {
@@ -1213,6 +1214,20 @@ impl Inbound {
                     &jid.to_non_ad_string(),
                     meta.ephemeral.as_ref().and_then(|e| e.expiration),
                 );
+            }
+            // Grupos de comunidade (e o próprio grupo de avisos dela): mídia passageira.
+            for (jid, meta) in &groups {
+                let community = meta
+                    .parent_group_jid
+                    .as_ref()
+                    .map(|parent| parent.to_non_ad_string())
+                    .or_else(|| meta.is_parent_group.then(|| jid.to_non_ad_string()));
+                if let Err(e) = ctx
+                    .store
+                    .set_chat_community(&jid.to_non_ad_string(), community.as_deref())
+                {
+                    log::warn!("falha ao gravar a comunidade do grupo: {e}");
+                }
             }
             let subjects: HashMap<String, String> = groups
                 .into_iter()

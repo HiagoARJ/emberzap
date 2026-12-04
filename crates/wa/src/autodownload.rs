@@ -98,9 +98,17 @@ pub struct AutoDownloadPolicy {
     pub default: AutoDownloadRules,
     /// Regra de uma conversa: vence o padrão, mesmo com a chave geral desligada.
     pub overrides: HashMap<Jid, AutoDownloadRules>,
+    /// Quanto tempo a mídia de canais e comunidades fica no disco depois de baixada
+    /// (`storage.rs`); 0 = sem prazo.
+    pub community_ttl_minutes: u32,
 }
 
 impl AutoDownloadPolicy {
+    pub fn community_ttl(&self) -> Option<std::time::Duration> {
+        (self.community_ttl_minutes > 0)
+            .then(|| std::time::Duration::from_secs(u64::from(self.community_ttl_minutes) * 60))
+    }
+
     pub fn rules_for(&self, chat: &str) -> Option<&AutoDownloadRules> {
         self.overrides
             .get(chat)

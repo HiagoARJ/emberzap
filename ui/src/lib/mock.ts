@@ -1218,6 +1218,22 @@ const COMMANDS: Record<string, Handler> = {
   open_path: (a) => console.info("[mock] abrir", a.path),
   reveal_path: (a) => console.info("[mock] mostrar no Explorer", a.path),
   open_logs_folder: () => console.info("[mock] abrir pasta de logs"),
+  // Armazenamento: números de exemplo parecidos com uma conta de verdade.
+  media_storage: () => ({
+    path: "C:\Users\voce\AppData\Local\emberzap\media",
+    folders: [
+      { folder: "stickers", files: 312, bytes: 38_400_000 },
+      { folder: "chats", files: 140, bytes: 61_000_000 },
+      { folder: "groups", files: 220, bytes: 92_500_000 },
+      { folder: "community", files: 18, bytes: 6_200_000 },
+      { folder: "status", files: 34, bytes: 51_000_000 },
+      { folder: "status-saved", files: 3, bytes: 4_100_000 },
+      { folder: "links", files: 25, bytes: 1_300_000 },
+      { folder: "other", files: params.has("antigo") ? 1078 : 0, bytes: params.has("antigo") ? 581_600_000 : 0 },
+    ],
+  }),
+  tidy_media: () => ({ moved: params.has("antigo") ? 785 : 0, deduplicated: 158, filesRemoved: 293, bytesRemoved: 441_000_000, statusesRemoved: 257 }),
+  open_media_folder: () => console.info("[mock] abrir pasta de mídia"),
   // No navegador não há fonte de verdade para servir: devolve o caminho e nenhuma URL nova
   // (a embutida continua valendo).
   import_emoji_font: (a) => ({ path: String(a.sourcePath), url: "" }),

@@ -73,11 +73,9 @@ pub(crate) async fn handle(ctx: &Ctx, command: MediaCommand) {
     }
 }
 
-/// Áudio da figurinha com som, baixado uma vez para `media/stkaudio-<id>.ogg`.
+/// Áudio da figurinha com som, baixado uma vez para `media\stickers\som\<id>.ogg`.
 async fn sticker_audio(ctx: &Ctx, key: &MessageKey) -> Result<std::path::PathBuf> {
-    let path = ctx
-        .media_dir
-        .join(format!("stkaudio-{}.ogg", outbound::safe_file_id(&key.id)));
+    let path = crate::storage::sticker_sound_path(&ctx.media_dir, &key.id);
     let probe = path.clone();
     if outbound::blocking(move || Ok(probe.is_file())).await? {
         return Ok(path);

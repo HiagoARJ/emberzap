@@ -293,6 +293,8 @@ export const IconEdit = icon("Edit", L.Pencil);
 export const IconDraft = IconEdit;
 export const IconDelete = icon("Delete", L.Trash2);
 export const IconStar = icon("Star", L.Star);
+export const IconBookmark = icon("Bookmark", L.Bookmark);
+export const IconBookmarkFilled = icon("BookmarkFilled", L.Bookmark, { fill: "currentColor" });
 export const IconStarFilled = icon("StarFilled", L.Star, { fill: "currentColor" });
 /** Mensagens favoritas (tela "Mensagens favoritas"). */
 export const IconStarred = IconStar;

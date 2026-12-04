@@ -24,6 +24,7 @@ export type SectionApi = Pick<
   | "postMediaStatus"
   | "deleteStatus"
   | "muteStatus"
+  | "saveStatus"
   | "replyStatus"
   | "reactStatus"
   | "channelInfo"
@@ -70,6 +71,7 @@ export function backendFromInvoker(
     postMediaStatus: (path, caption) => c("post_media_status", { path, caption }),
     deleteStatus: (key) => c("delete_status", { key }),
     muteStatus: (jid, muted) => c("mute_status", { jid, muted }),
+    saveStatus: (key, saved) => c("save_status", { key, saved }),
     replyStatus: (key, text) => c("reply_status", { key, text }),
     reactStatus: (key, emoji) => c("react_status", { key, emoji }),
     channelInfo: (jid) => c("channel_info", { jid }),

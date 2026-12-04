@@ -185,6 +185,17 @@ pub(crate) fn list(conn: &Connection, since: i64) -> Result<Vec<StatusItem>> {
     Ok(items)
 }
 
+/// Os salvos pelo usuário (de qualquer data), em ordem cronológica.
+pub(crate) fn list_saved(conn: &Connection) -> Result<Vec<StatusItem>> {
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT {COLUMNS} FROM statuses WHERE saved = 1 ORDER BY timestamp, id"
+    ))?;
+    let items = stmt
+        .query_map([], item_from_row)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(items)
+}
+
 pub(crate) fn set_viewed(conn: &Connection, key: &MessageKey) -> Result<bool> {
     if key.chat != STATUS_BROADCAST {
         return Ok(false);
@@ -215,15 +226,16 @@ pub(crate) fn delete(conn: &Connection, key: &MessageKey) -> Result<Option<Statu
     Ok(Some(item))
 }
 
+/// Os salvos ficam.
 pub(crate) fn purge(conn: &Connection, before: i64) -> Result<Vec<StatusItem>> {
     let mut stmt = conn.prepare_cached(&format!(
-        "SELECT {COLUMNS} FROM statuses WHERE timestamp <= ?1"
+        "SELECT {COLUMNS} FROM statuses WHERE timestamp <= ?1 AND saved = 0"
     ))?;
     let removed = stmt
         .query_map(params![before], item_from_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     if !removed.is_empty() {
-        conn.prepare_cached("DELETE FROM statuses WHERE timestamp <= ?1")?
+        conn.prepare_cached("DELETE FROM statuses WHERE timestamp <= ?1 AND saved = 0")?
             .execute(params![before])?;
     }
     Ok(removed)
@@ -342,6 +354,34 @@ mod tests {
             .collect();
         assert_eq!(ids, ["p1"]);
         assert_eq!(store.list_statuses(0).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn saved_statuses_survive_the_purge() {
+        let store = SqliteChatStore::open_in_memory().unwrap();
+        for (id, ts) in [("a", 10), ("b", 20), ("c", 30)] {
+            store.upsert_status(&text(id, ts)).unwrap();
+        }
+        store.set_status_saved(&key("a", false), true).unwrap();
+        assert!(store.status_saved(&key("a", false)).unwrap());
+        assert!(!store.status_saved(&key("b", false)).unwrap());
+        let removed: Vec<String> = store
+            .purge_statuses(20)
+            .unwrap()
+            .into_iter()
+            .map(|i| i.key.id)
+            .collect();
+        assert_eq!(removed, ["b"]);
+        let saved: Vec<String> = store
+            .saved_statuses()
+            .unwrap()
+            .into_iter()
+            .map(|i| i.key.id)
+            .collect();
+        assert_eq!(saved, ["a"]);
+        // Regravar o status (chegou de novo) não desfaz o "salvo".
+        store.upsert_status(&text("a", 10)).unwrap();
+        assert!(store.status_saved(&key("a", false)).unwrap());
     }
 
     #[test]

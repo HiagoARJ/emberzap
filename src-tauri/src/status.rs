@@ -91,6 +91,19 @@ pub struct StatusItem {
     pub timestamp: i64,
     pub content: StatusContent,
     pub viewed: bool,
+    /// Salvo pelo usuário: fica depois das 24 h (aba "Salvos").
+    pub saved: bool,
+}
+
+/// Chaves (id, from_me) dos status salvos, para marcar `saved` nos DTOs.
+type SavedKeys = HashSet<(String, bool)>;
+
+fn saved_keys(store: &dyn core::ChatStore) -> anyhow::Result<SavedKeys> {
+    Ok(store
+        .saved_statuses()?
+        .into_iter()
+        .map(|item| (item.key.id, item.key.from_me))
+        .collect())
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -113,8 +126,9 @@ pub struct StatusFeed {
     pub muted: Vec<StatusContact>,
 }
 
-fn item_dto(resolver: &Resolver<'_>, item: core::StatusItem) -> StatusItem {
+fn item_dto(resolver: &Resolver<'_>, saved: &SavedKeys, item: core::StatusItem) -> StatusItem {
     let from_me = item.key.from_me;
+    let is_saved = saved.contains(&(item.key.id.clone(), from_me));
     let content = match item.content {
         core::StatusContent::Text {
             text,
@@ -135,6 +149,7 @@ fn item_dto(resolver: &Resolver<'_>, item: core::StatusItem) -> StatusItem {
         timestamp: item.timestamp,
         content,
         viewed: item.viewed,
+        saved: is_saved,
     }
 }
 
@@ -145,6 +160,7 @@ fn contact_dto(
     app: &AppHandle,
     resolver: &mut Resolver<'_>,
     avatars: &HashMap<String, PathBuf>,
+    saved: &SavedKeys,
     contact: core::StatusContactFeed,
 ) -> StatusContact {
     let avatar = avatars.get(&contact.jid);
@@ -164,7 +180,7 @@ fn contact_dto(
         items: contact
             .items
             .into_iter()
-            .map(|item| item_dto(resolver, item))
+            .map(|item| item_dto(resolver, saved, item))
             .collect(),
         jid: contact.jid,
         all_viewed: contact.all_viewed,
@@ -174,8 +190,8 @@ fn contact_dto(
 
 // ───────────────────────────── Comandos ─────────────────────────────
 
-// Status expirados NÃO são apagados (nem os arquivos): o feed mostra só as últimas 24 h e
-// `list_saved_statuses` mostra todos, a pedido do usuário ("aba onde fica salvo todos os status").
+// Status expirados saem com o arquivo (`emberzap-wa`, `status.rs` e `storage.rs`), menos os
+// que o usuário salvou: esses ficam em `list_saved_statuses` ("Salvos").
 
 #[tauri::command]
 pub async fn list_statuses(app: AppHandle) -> Res<StatusFeed> {
@@ -194,6 +210,7 @@ pub async fn list_statuses(app: AppHandle) -> Res<StatusFeed> {
             .into_iter()
             .collect();
         let feed = build_feed(items, &muted, now);
+        let saved = saved_keys(&*state.store).map_err(err)?;
         let contacts = state.store.list_contacts().map_err(err)?;
         let avatars: HashMap<String, PathBuf> = contacts
             .iter()
@@ -202,7 +219,7 @@ pub async fn list_statuses(app: AppHandle) -> Res<StatusFeed> {
         let mut resolver = Resolver::with_contacts(&app, &state, contacts);
         let mut contacts = |list: Vec<core::StatusContactFeed>| -> Vec<StatusContact> {
             list.into_iter()
-                .map(|contact| contact_dto(&app, &mut resolver, &avatars, contact))
+                .map(|contact| contact_dto(&app, &mut resolver, &avatars, &saved, contact))
                 .collect()
         };
         let (recent, viewed, muted) = (
@@ -215,7 +232,7 @@ pub async fn list_statuses(app: AppHandle) -> Res<StatusFeed> {
             mine: feed
                 .mine
                 .into_iter()
-                .map(|item| item_dto(&resolver, item))
+                .map(|item| item_dto(&resolver, &saved, item))
                 .collect(),
             recent,
             viewed,
@@ -233,14 +250,15 @@ pub async fn list_statuses(app: AppHandle) -> Res<StatusFeed> {
     .await
 }
 
-/// Todos os status guardados (inclusive os de mais de 24 h), agrupados por pessoa, a pessoa
-/// com o status mais novo primeiro. Os próprios vêm como um grupo da conta ("Você").
+/// Os status que o usuário salvou (de qualquer data), agrupados por pessoa, a pessoa com o
+/// status mais novo primeiro. Os próprios vêm como um grupo da conta ("Você").
 #[tauri::command]
 pub async fn list_saved_statuses(app: AppHandle) -> Res<Vec<StatusContact>> {
     blocking(move || {
         let state = app.state::<AppState>();
         let err = |e: anyhow::Error| format!("{e:#}");
-        let items = state.store.list_statuses(0).map_err(err)?;
+        let items = state.store.saved_statuses().map_err(err)?;
+        let saved = saved_keys(&*state.store).map_err(err)?;
         let mut by_sender: HashMap<String, Vec<core::StatusItem>> = HashMap::new();
         for item in items {
             by_sender.entry(item.sender.clone()).or_default().push(item);
@@ -267,7 +285,7 @@ pub async fn list_saved_statuses(app: AppHandle) -> Res<Vec<StatusContact>> {
         let mut resolver = Resolver::with_contacts(&app, &state, contacts);
         Ok(groups
             .into_iter()
-            .map(|g| contact_dto(&app, &mut resolver, &avatars, g))
+            .map(|g| contact_dto(&app, &mut resolver, &avatars, &saved, g))
             .collect())
     })
     .await
@@ -376,6 +394,17 @@ pub async fn mute_status(app: AppHandle, jid: String, muted: bool) -> Res<()> {
     .await
 }
 
+/// Salvar: o status fica depois das 24 h, em `media\status\salvos\<pessoa>`. Pode baixar a
+/// mídia antes, então o prazo é o de um download.
+#[tauri::command]
+pub async fn save_status(app: AppHandle, key: MessageKey, saved: bool) -> Res<()> {
+    let key = status_key(key)?;
+    ask(&app, REPLY_TIMEOUT * 10, |reply| {
+        Command::Status(StatusCommand::Save { key, saved, reply })
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn reply_status(app: AppHandle, key: MessageKey, text: String) -> Res<()> {
     let key = status_key(key)?;
@@ -419,6 +448,7 @@ mod tests {
                 font: Some(2),
             },
             viewed: false,
+            saved: false,
         };
         let feed = StatusFeed {
             recent: vec![StatusContact {
@@ -444,7 +474,8 @@ mod tests {
                         "sender": "5511@s.whatsapp.net",
                         "timestamp": 10,
                         "content": { "type": "text", "text": "oi", "backgroundColor": "#7e57c2", "font": 2 },
-                        "viewed": false
+                        "viewed": false,
+                        "saved": false
                     }],
                     "allViewed": false,
                     "muted": false

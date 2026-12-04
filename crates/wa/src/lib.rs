@@ -14,6 +14,7 @@ mod outbound;
 mod session;
 mod status;
 mod stickers;
+mod storage;
 mod thumbnails;
 
 use std::path::PathBuf;
@@ -24,6 +25,7 @@ use emberzap_core::{ChatStore, CommandSender, EventSink, Media, MediaKind};
 
 pub use autodownload::{AutoDownload, AutoDownloadPolicy, AutoDownloadRules, MAX_SIZE_MB};
 pub use stickers::{PickerInfo, picker_info};
+pub use storage::{MediaUsage, TidyReport, media_usage, tidy_media};
 
 /// Forma de onda (64 valores de 0 a 100) de uma mensagem de voz ou áudio,
 /// lida do submessage guardado em `Media.opaque`. `None` se a mídia não é

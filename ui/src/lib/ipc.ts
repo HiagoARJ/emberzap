@@ -20,6 +20,7 @@ import type {
   Jid,
   LaunchInfo,
   MediaKind,
+  MediaStorage,
   Message,
   MessageInfo,
   MessageKey,
@@ -35,6 +36,7 @@ import type {
   StatusContact,
   StatusFeed,
   StickerPack,
+  TidyResult,
   VoiceNote,
 } from "./types";
 
@@ -139,6 +141,8 @@ export const api = {
   postMediaStatus: (path: string, caption: string | null) => call<void>("post_media_status", { path, caption }),
   deleteStatus: (key: MessageKey) => call<void>("delete_status", { key }),
   muteStatus: (jid: Jid, muted: boolean) => call<void>("mute_status", { jid, muted }),
+  /** Salvo, o status fica depois das 24 h, em `media\status\salvos`. */
+  saveStatus: (key: MessageKey, saved: boolean) => call<void>("save_status", { key, saved }),
 
   /** Responde a um status (vai como mensagem citando o status na conversa da pessoa). */
   replyStatus: (key: MessageKey, text: string) => call<void>("reply_status", { key, text }),
@@ -269,6 +273,11 @@ export const api = {
   revealPath: (path: string) => call<void>("reveal_path", { path }),
   /** "Salvar como…": copia a mídia da conversa para `dest` (escolhido no diálogo). */
   saveFileAs: (path: string, dest: string) => call<void>("save_file_as", { path, dest }),
+  /** Uso de cada pasta de mídia (Configurações › Armazenamento). */
+  mediaStorage: () => call<MediaStorage>("media_storage"),
+  /** Organiza o que estiver solto (dados de versões antigas) e limpa o que sobrou. */
+  tidyMedia: () => call<TidyResult>("tidy_media"),
+  openMediaFolder: () => call<void>("open_media_folder"),
   /** Abre a janela "Compartilhar" do Windows com o arquivo. */
   shareFile: (path: string) => call<void>("share_file", { path }),
   /** Grava um arquivo temporário (ex.: imagem colada) e devolve o caminho. */

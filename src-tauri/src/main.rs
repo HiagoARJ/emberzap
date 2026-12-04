@@ -35,6 +35,7 @@ mod startup;
 mod state;
 mod status;
 mod stickers;
+mod storage;
 mod thumbnails;
 mod toast;
 mod toast_avatar;
@@ -266,6 +267,9 @@ fn main() {
             chat_menu::delete_chat_list,
             chat_menu::set_chat_in_list,
             logging::open_logs_folder,
+            storage::media_storage,
+            storage::tidy_media,
+            storage::open_media_folder,
             stickers::list_picker_media,
             stickers::list_sticker_packs,
             stickers::send_picker_media,
@@ -283,6 +287,7 @@ fn main() {
             status::post_media_status,
             status::delete_status,
             status::mute_status,
+            status::save_status,
             status::reply_status,
             status::react_status,
             channels::channel_info,

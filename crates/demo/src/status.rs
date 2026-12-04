@@ -307,6 +307,12 @@ impl Demo {
                 );
                 reply.send(Ok(()));
             }
+            // O demo não organiza pastas: só marca, para a aba "Salvos" mostrar.
+            StatusCommand::Save { key, saved, reply } => {
+                let result = self.store.set_status_saved(&key, saved);
+                answer(&reply, result);
+                self.emit(Event::StatusChanged);
+            }
         }
     }
 

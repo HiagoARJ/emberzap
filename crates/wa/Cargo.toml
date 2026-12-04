@@ -10,8 +10,16 @@ emberzap-core = { version = "0.1.0", path = "../core" }
 emberzap-media = { version = "0.1.0", path = "../media" }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 log = "0.4.35"
+# Favoritas (`stickers/favorites.json`) que a limpeza da mídia preserva.
+serde_json = "1.0.145"
+# SHA-256 dos arquivos já baixados, ao organizar a pasta de mídia.
+sha2 = "0.10.9"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
 # Sem as features padrão porque `simd` exige toolchain nightly (portable_simd).
 # `voip-mlow`: ligações de voz com o codec MLOW em Rust puro (o `voip-libopus` exigiria a
 # libopus em C); o transporte usa webrtc-rs + rustls/ring, que compilam só com o MSVC.
 whatsapp-rust = { version = "0.7.0", default-features = false, features = ["sqlite-storage", "tokio-transport", "tokio-runtime", "ureq-client", "tokio-native", "voip-mlow"] }
+
+[dev-dependencies]
+# Os testes da organização da mídia (`storage.rs`) rodam sobre o banco de verdade, em memória.
+emberzap-store = { version = "0.1.0", path = "../store" }

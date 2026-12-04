@@ -31,6 +31,7 @@ use crate::outbound::{
     blocking, deliver, now_secs, outgoing_message, own_jid, parse_jid, partial_path,
     remove_media_file, store_pending, with_store,
 };
+use crate::storage;
 
 type FontType = wa::message::extended_text_message::FontType;
 
@@ -221,8 +222,11 @@ fn remember_push_name(ctx: &Ctx, jid: &str, push_name: &str) {
     }
 }
 
-/// Apaga o status (revogado pela pessoa) e o arquivo baixado.
+/// Apaga o status (revogado pela pessoa) e o arquivo baixado. Um status salvo fica.
 async fn remove(ctx: &Ctx, key: &MessageKey) -> bool {
+    if ctx.store.status_saved(key).unwrap_or(false) {
+        return false;
+    }
     match ctx.store.delete_status(key) {
         Ok(Some(item)) => {
             if !item.key.from_me
@@ -373,20 +377,20 @@ pub(crate) fn on_connected(ctx: &Ctx) {
     });
 }
 
-/// Status com mais de 24 h ficam guardados (aba "Salvos" da interface); aqui só se avisa a
-/// interface quando algum saiu da janela de 24 h desde a última volta, para o feed relê-lo.
+/// Status com mais de 24 h saem, com o arquivo baixado, menos os que o usuário salvou (aba
+/// "Salvos" da interface).
 async fn purge_expired(ctx: &Ctx) -> Result<()> {
-    let now = now_secs();
-    let window_start =
-        now - STATUS_TTL_SECS - i64::try_from(CLEANUP_EVERY.as_secs()).unwrap_or(600);
-    let window_end = now - STATUS_TTL_SECS;
-    let crossed = with_store(ctx, move |store| store.list_statuses(window_start))
-        .await?
-        .iter()
-        .any(|item| item.timestamp <= window_end);
-    if crossed {
-        ctx.emit(Event::StatusChanged);
+    let before = now_secs() - STATUS_TTL_SECS;
+    let removed = with_store(ctx, move |store| store.purge_statuses(before)).await?;
+    if removed.is_empty() {
+        return Ok(());
     }
+    for item in removed {
+        if let Some(path) = item.media().and_then(|m| m.local_path.clone()) {
+            remove_media_file(ctx, path).await;
+        }
+    }
+    ctx.emit(Event::StatusChanged);
     Ok(())
 }
 
@@ -454,7 +458,13 @@ async fn download(ctx: &Ctx, key: &MessageKey) -> Result<()> {
         media.mime.clone()
     };
     let name = media::media_file_name(&format!("status-{}", key.id), &mime, None);
-    let path = ctx.media_dir.join(name);
+    let (store, media_dir, sender) = (
+        ctx.store.clone(),
+        ctx.media_dir.clone(),
+        item.sender.clone(),
+    );
+    let path =
+        blocking(move || Ok(storage::status_dir(&*store, &media_dir, &sender).join(name))).await?;
     let partial = partial_path(&path);
 
     let create_at = partial.clone();
@@ -533,7 +543,33 @@ pub(crate) async fn handle(ctx: &Ctx, command: StatusCommand) {
         StatusCommand::React { key, emoji, reply } => {
             answer(&reply, react(ctx, key, emoji).await);
         }
+        StatusCommand::Save { key, saved, reply } => answer(&reply, save(ctx, key, saved).await),
     }
+}
+
+/// Salvar guarda o status em `media\status\salvos\<pessoa>\` e ele fica depois das 24 h;
+/// desfazer volta a deixá-lo expirar.
+async fn save(ctx: &Ctx, key: MessageKey, saved: bool) -> Result<()> {
+    let lookup = key.clone();
+    let stored = with_store(ctx, move |store| store.get_status(&lookup))
+        .await?
+        .ok_or_else(|| anyhow!("Esse status não existe mais."))?;
+    let missing = stored
+        .media()
+        .is_some_and(|m| m.local_path.as_ref().is_none_or(|p| !p.is_file()));
+    if saved && missing {
+        download(ctx, &key).await?;
+    }
+    let media_dir = ctx.media_dir.clone();
+    with_store(ctx, move |store| {
+        let item = store
+            .get_status(&key)?
+            .ok_or_else(|| anyhow!("Esse status não existe mais."))?;
+        storage::save_status(store, &media_dir, &item, saved)
+    })
+    .await?;
+    ctx.emit(Event::StatusChanged);
+    Ok(())
 }
 
 /// JID de quem publicou como o protocolo o endereça: status são endereçados por LID, então o

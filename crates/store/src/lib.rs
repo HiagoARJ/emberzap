@@ -23,6 +23,7 @@ mod media_ops;
 mod pins;
 mod receipts;
 mod status;
+mod storage;
 #[cfg(test)]
 mod tests;
 
@@ -137,6 +138,8 @@ CREATE INDEX calls_by_time ON calls (timestamp, id);
     "ALTER TABLE messages ADD COLUMN quoted_chat TEXT;",
     // Versão 11: mensagens fixadas no topo da conversa.
     pins::MIGRATION,
+    // Versão 12: mídia organizada em pastas (comunidades, SHA-256 dos arquivos, status salvos).
+    storage::MIGRATION,
 ];
 
 const CHAT_COLUMNS: &str =
@@ -1144,7 +1147,9 @@ impl ChatStore for SqliteChatStore {
     fn set_media_path(&self, key: &MessageKey, path: &Path) -> Result<()> {
         self.lock()
             .prepare_cached(
-                "UPDATE messages SET media_local_path = ?4 \
+                // Arquivo novo: o SHA-256 do anterior deixa de valer (`set_media_sha256` grava
+                // o novo).
+                "UPDATE messages SET media_local_path = ?4, media_sha256 = NULL \
                  WHERE chat = ?1 AND id = ?2 AND from_me = ?3 AND content_type = 1",
             )?
             .execute(params![key.chat, key.id, key.from_me, path_to_sql(path)])?;
@@ -1397,6 +1402,53 @@ impl ChatStore for SqliteChatStore {
 
     fn pinned_messages(&self, chat: &str, now: i64) -> Result<Vec<(MessageKey, i64)>> {
         pins::list(&self.lock(), chat, now)
+    }
+
+    fn set_chat_community(&self, chat: &str, community: Option<&str>) -> Result<()> {
+        storage::set_community(&self.lock(), chat, community)
+    }
+
+    fn community_chats(&self) -> Result<Vec<String>> {
+        storage::community_chats(&self.lock())
+    }
+
+    fn set_media_sha256(&self, key: &MessageKey, sha: &str) -> Result<()> {
+        storage::set_media_sha256(&self.lock(), key, sha)
+    }
+
+    fn media_by_sha256(&self, sha: &str) -> Result<Option<PathBuf>> {
+        storage::media_by_sha256(&self.lock(), sha)
+    }
+
+    fn media_paths(&self) -> Result<Vec<PathBuf>> {
+        storage::media_paths(&self.lock())
+    }
+
+    fn downloaded_media(
+        &self,
+        chat: Option<&str>,
+    ) -> Result<Vec<(MessageKey, MediaKind, PathBuf)>> {
+        storage::downloaded_media(&self.lock(), chat)
+    }
+
+    fn clear_media_path(&self, key: &MessageKey) -> Result<()> {
+        storage::clear_media_path(&self.lock(), key)
+    }
+
+    fn move_media_path(&self, from: &Path, to: &Path) -> Result<usize> {
+        self.with_tx(|conn| storage::move_media_path(conn, from, to))
+    }
+
+    fn saved_statuses(&self) -> Result<Vec<emberzap_core::StatusItem>> {
+        status::list_saved(&self.lock())
+    }
+
+    fn set_status_saved(&self, key: &MessageKey, saved: bool) -> Result<()> {
+        storage::set_status_saved(&self.lock(), key, saved)
+    }
+
+    fn status_saved(&self, key: &MessageKey) -> Result<bool> {
+        storage::status_saved(&self.lock(), key)
     }
 
     fn set_message_forwarded(&self, key: &MessageKey, score: Option<u32>) -> Result<()> {

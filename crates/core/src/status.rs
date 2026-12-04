@@ -179,6 +179,12 @@ pub enum StatusCommand {
         emoji: String,
         reply: Reply<()>,
     },
+    /// Salvo, o status fica depois das 24 h (baixa a mídia antes, se preciso).
+    Save {
+        key: MessageKey,
+        saved: bool,
+        reply: Reply<()>,
+    },
 }
 
 impl StatusCommand {
@@ -190,7 +196,8 @@ impl StatusCommand {
             | Self::Delete { reply, .. }
             | Self::Mute { reply, .. }
             | Self::Reply { reply, .. }
-            | Self::React { reply, .. } => reply,
+            | Self::React { reply, .. }
+            | Self::Save { reply, .. } => reply,
         };
         reply.send(Err(message.to_owned()));
     }

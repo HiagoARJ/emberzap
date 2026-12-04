@@ -114,6 +114,9 @@ fn validate_auto_download(settings: &Settings) -> Result<(), String> {
             "Limite do download automático fora do intervalo 0–{max} MB."
         ));
     }
+    if settings.community_media_ttl_minutes > crate::dto::MAX_COMMUNITY_MEDIA_TTL_MINUTES {
+        return Err("Prazo da mídia de comunidades fora do intervalo (até 7 dias).".into());
+    }
     if settings.auto_download_overrides.len() > MAX_AUTO_DOWNLOAD_OVERRIDES {
         return Err(format!(
             "Conversas demais com download automático próprio (máximo \
@@ -153,6 +156,7 @@ pub fn auto_download_policy(settings: &Settings) -> emberzap_wa::AutoDownloadPol
             .iter()
             .map(|(jid, r)| (jid.clone(), rules(r)))
             .collect(),
+        community_ttl_minutes: settings.community_media_ttl_minutes,
     }
 }
 
@@ -310,6 +314,9 @@ fn sanitize(settings: &mut Settings, data_dir: &Path) {
     // Download automático: limite fora do intervalo volta ao teto; exceções inválidas saem.
     let max = emberzap_wa::MAX_SIZE_MB;
     settings.auto_download.max_size_mb = settings.auto_download.max_size_mb.min(max);
+    settings.community_media_ttl_minutes = settings
+        .community_media_ttl_minutes
+        .min(crate::dto::MAX_COMMUNITY_MEDIA_TTL_MINUTES);
     settings
         .auto_download_overrides
         .retain(|jid, rules| is_chat_jid(jid) && rules.max_size_mb <= max);

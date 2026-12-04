@@ -354,6 +354,8 @@ export interface Settings {
   autoDownload: AutoDownloadRules;
   /** Regras de uma conversa; vencem as padrão (inclusive com a chave geral desligada). */
   autoDownloadOverrides: Record<Jid, AutoDownloadRules>;
+  /** Armazenamento › minutos que a mídia de canais e comunidades fica no disco; 0 = sem prazo. */
+  communityMediaTtlMinutes: number;
   /** Fonte de emoji escolhida pelo usuário (`api.importEmojiFont`); `null` = a embutida. */
   customEmojiFontPath: string | null;
   /** URL carregável da fonte acima, preenchida pelo backend. */
@@ -423,6 +425,8 @@ export interface StatusItem {
     | { type: "text"; text: string; backgroundColor: string | null; font: number | null }
     | { type: "media"; media: Media };
   viewed: boolean;
+  /** Salvo pelo usuário: fica depois das 24 h (aba "Salvos"). */
+  saved: boolean;
 }
 
 /** Status de um contato, para a lista "Recente"/"Vistos". */
@@ -576,9 +580,27 @@ export const DEFAULT_SETTINGS: Settings = {
   autoDownloadEnabled: true,
   autoDownload: DEFAULT_AUTO_DOWNLOAD,
   autoDownloadOverrides: {},
+  communityMediaTtlMinutes: 360,
   customEmojiFontPath: null,
   customEmojiFontUrl: null,
 };
+
+/** Pasta de `media\` (Configurações › Armazenamento); `status-saved` = `status\salvos`, `other` = arquivos soltos de uma versão antiga. */
+export type MediaFolder = "stickers" | "chats" | "groups" | "community" | "status" | "status-saved" | "links" | "other";
+
+export interface MediaStorage {
+  path: string;
+  folders: { folder: MediaFolder; files: number; bytes: number }[];
+}
+
+/** Resultado de "Organizar e limpar agora". */
+export interface TidyResult {
+  moved: number;
+  deduplicated: number;
+  filesRemoved: number;
+  bytesRemoved: number;
+  statusesRemoved: number;
+}
 
 /** Arquivo importado para a pasta de dados do app. */
 export interface ImportedFile {

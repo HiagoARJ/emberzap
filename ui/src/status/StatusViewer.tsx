@@ -24,6 +24,8 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
+  IconBookmark,
+  IconBookmarkFilled,
   IconDelete,
   IconDownload,
   IconEmoji,
@@ -338,6 +340,19 @@ function ViewerBody({ onOpenChat }: { onOpenChat: (jid: Jid) => void }) {
     }
   };
 
+  const toggleSave = async () => {
+    const saved = !item.saved;
+    try {
+      await section().api.saveStatus(item.key, saved);
+      useStatusViewer.getState().patchItem(item.key, (it) => ({ ...it, saved }));
+      toast(saved ? "Status salvo" : "Status não fica mais salvo", {
+        description: saved ? "Ele fica em “Salvos” depois das 24 horas." : "Ele some quando expirar.",
+      });
+    } catch (e) {
+      toast.error("Não foi possível salvar", { description: errorMessage(e) });
+    }
+  };
+
   const doDelete = async () => {
     setDeleting(true);
     try {
@@ -441,6 +456,16 @@ function ViewerBody({ onOpenChat }: { onOpenChat: (jid: Jid) => void }) {
                     {soundOn ? <IconUnmuted size={19} /> : <IconMuted size={19} />}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="fz-st-ghost h-9 w-9"
+                  aria-label={item.saved ? "Remover dos salvos" : "Salvar status"}
+                  aria-pressed={item.saved}
+                  title={item.saved ? "Salvo (fica depois das 24 h)" : "Salvar (fica depois das 24 h)"}
+                  onClick={() => void toggleSave()}
+                >
+                  {item.saved ? <IconBookmarkFilled size={19} /> : <IconBookmark size={19} />}
+                </button>
                 <button
                   type="button"
                   className={cn("fz-st-ghost h-9 w-9", menuAnchor && "bg-white/15")}
