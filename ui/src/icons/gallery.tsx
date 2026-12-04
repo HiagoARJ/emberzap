@@ -1,4 +1,4 @@
-// Galeria dos ícones do ferrozap (só para conferência visual; não entra no app).
+// Galeria dos ícones do emberzap (só para conferência visual; não entra no app).
 // Abra com o Vite rodando: http://localhost:1430/src/icons/gallery.html
 //   ?theme=dark | ?theme=light   mostra só um tema
 //   ?zoom=1                      cada ícone a 96 px sobre a grade de 24
@@ -322,7 +322,7 @@ function Gallery() {
       <header style={{ padding: "14px 20px", background: palettes[0]!.panel, color: palettes[0]!.text, display: "flex", alignItems: "center", gap: 12 }}>
         <AppLogo size={32} />
         <div>
-          <div style={{ fontSize: 17, fontWeight: 600 }}>ferrozap · ícones</div>
+          <div style={{ fontSize: 17, fontWeight: 600 }}>emberzap · ícones</div>
           <div style={{ fontSize: 12, color: palettes[0]!.muted }}>
             {uniques} desenhos ({uniques - composedCount} do lucide, {composedCount} compostos), {names} nomes exportados · tamanhos 16 / 20 / 24 / 32 px
           </div>

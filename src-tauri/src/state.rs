@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use ferrozap_core::{ChatStore, Command, CommandSender};
+use emberzap_core::{ChatStore, Command, CommandSender};
 
 use crate::app_icon::AppliedIcon;
 use crate::assets::Assets;
@@ -46,7 +46,7 @@ pub struct AppState {
     pub applied_icon: Mutex<Option<AppliedIcon>>,
     /// Regras do download automático compartilhadas com o backend do WhatsApp (atualizadas
     /// por `set_settings`).
-    pub auto_download: ferrozap_wa::AutoDownload,
+    pub auto_download: emberzap_wa::AutoDownload,
 }
 
 #[derive(Clone, Debug)]

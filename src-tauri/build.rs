@@ -15,7 +15,7 @@ fn main() {
         let _ = std::fs::create_dir_all(&dist);
         let _ = std::fs::write(
             dist.join("index.html"),
-            "<!doctype html><meta charset=utf-8><title>ferrozap</title>\
+            "<!doctype html><meta charset=utf-8><title>emberzap</title>\
              <p style=\"font-family:sans-serif\">Interface não compilada. Rode <code>pnpm --dir ui build</code>.</p>",
         );
     }

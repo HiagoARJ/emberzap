@@ -2,10 +2,10 @@
 //!
 //! Popula o store com conversas variadas, simula o pareamento e responde aos
 //! comandos como um servidor bem-comportado. Variáveis de ambiente:
-//! `FERROZAP_DEMO_CHATS=N` acrescenta N conversas extras (para testar listas
-//! longas) e `FERROZAP_DEMO_PAIRING=1` para na tela de pareamento.
+//! `EMBERZAP_DEMO_CHATS=N` acrescenta N conversas extras (para testar listas
+//! longas) e `EMBERZAP_DEMO_PAIRING=1` para na tela de pareamento.
 //!
-//! Não depende de nenhuma interface: a egui (`ferrozap-ui`) e o app Tauri usam
+//! Não depende de nenhuma interface: a egui (`emberzap-ui`) e o app Tauri usam
 //! o mesmo backend.
 
 mod calls;
@@ -20,7 +20,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use ferrozap_core::{
+use emberzap_core::{
     ChatActivity, ChatKind, ChatPatch, ChatStore, Command, CommandSender, ConnectionState, Contact,
     Event, EventSink, Jid, MAX_PINNED, Media, MediaKind, Message, MessageContent, MessageKey,
     MessageStatus, PIN_LIMIT_MESSAGE, PrivacySetting, PrivacySettings, Profile, Quoted,
@@ -31,9 +31,9 @@ use ferrozap_core::{
 /// lidas), emite `Connection(WaitingForQr)` por ~2 s e depois `Online`,
 /// responde a `SendText` com eco simulando Pending→Sent→Delivered→Read e
 /// "digitando...". Ao ficar `Online` emite `Event::Account` com uma conta
-/// fictícia. Mídias "baixadas" e avatares vão para `%TEMP%\ferrozap-demo`.
+/// fictícia. Mídias "baixadas" e avatares vão para `%TEMP%\emberzap-demo`.
 pub fn spawn(store: Arc<dyn ChatStore>, sink: EventSink) -> CommandSender {
-    spawn_in(store, sink, std::env::temp_dir().join("ferrozap-demo"))
+    spawn_in(store, sink, std::env::temp_dir().join("emberzap-demo"))
 }
 
 /// Como [`spawn`], gravando as mídias em `files_dir/media` e os avatares em
@@ -148,8 +148,8 @@ impl Demo {
             phase: Phase::Pairing,
             rng: seed,
             counter: 0,
-            stay_on_pairing: std::env::var("FERROZAP_DEMO_PAIRING").is_ok_and(|v| v == "1"),
-            extra_chats: std::env::var("FERROZAP_DEMO_CHATS")
+            stay_on_pairing: std::env::var("EMBERZAP_DEMO_PAIRING").is_ok_and(|v| v == "1"),
+            extra_chats: std::env::var("EMBERZAP_DEMO_CHATS")
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(40),
@@ -317,7 +317,7 @@ impl Demo {
                     self.store
                         .message_receipts(&key)
                         .ok()
-                        .and_then(|r| ferrozap_core::chat_menu::group_status(&r, members.len()))
+                        .and_then(|r| emberzap_core::chat_menu::group_status(&r, members.len()))
                         .unwrap_or(MessageStatus::Sent)
                 } else {
                     status
@@ -759,8 +759,8 @@ impl Demo {
 
     /// Painel de figurinhas: reenvio copia a mídia da mensagem de origem; favoritas e
     /// miniaturas não têm o que sincronizar aqui.
-    fn media_command(&mut self, command: ferrozap_core::MediaCommand) {
-        use ferrozap_core::MediaCommand;
+    fn media_command(&mut self, command: emberzap_core::MediaCommand) {
+        use emberzap_core::MediaCommand;
         match command {
             MediaCommand::FetchThumbnails { .. } | MediaCommand::FetchLinkImages { .. } => {}
             MediaCommand::FetchStickerAudio { reply, .. } => {
@@ -994,7 +994,7 @@ impl Demo {
     }
 
     fn finish_download(&mut self, key: &MessageKey) {
-        if key.chat == ferrozap_core::STATUS_BROADCAST {
+        if key.chat == emberzap_core::STATUS_BROADCAST {
             self.finish_status_download(key);
             return;
         }
@@ -1028,7 +1028,7 @@ impl Demo {
                         .clone()
                         .unwrap_or_else(|| format!("{}.bin", key.id));
                     let path = dir.join(name);
-                    std::fs::write(&path, b"arquivo de demonstracao do ferrozap\n")?;
+                    std::fs::write(&path, b"arquivo de demonstracao do EmberZap\n")?;
                     path
                 }
             };
@@ -1402,7 +1402,7 @@ impl Demo {
         let chats: [(&str, &str); 5] = [
             ("Família 👨‍👩‍👧‍👦", &family),
             ("Futebol de quinta ⚽", &soccer),
-            ("Trabalho — Projeto Ferrozap", &work),
+            ("Trabalho — Projeto EmberZap", &work),
             ("Condomínio Bloco B", &condo),
             ("Viagem pra Floripa 🏖️", &trip),
         ];
@@ -1589,7 +1589,7 @@ impl Seed<'_> {
     fn react(&mut self, key: &MessageKey, sender: &str, emoji: &str) {
         if let Some(message) = self.find(key) {
             let ts = message.timestamp + 60;
-            message.reactions.push(ferrozap_core::Reaction {
+            message.reactions.push(emberzap_core::Reaction {
                 sender: sender.to_owned(),
                 emoji: emoji.to_owned(),
                 ts,
@@ -1913,7 +1913,7 @@ mod tests {
     #[test]
     fn goes_online_with_account_reconnects_and_shuts_down() {
         let store: Arc<dyn ChatStore> =
-            Arc::new(ferrozap_store::SqliteChatStore::open_in_memory().expect("store"));
+            Arc::new(emberzap_store::SqliteChatStore::open_in_memory().expect("store"));
         let (events_tx, events) = mpsc::channel::<Event>();
         let events_tx = Mutex::new(events_tx);
         let (done_tx, done) = mpsc::channel();
@@ -1922,7 +1922,7 @@ mod tests {
             let _ = &signal;
             let _ = events_tx.lock().map(|tx| tx.send(event));
         });
-        let files = std::env::temp_dir().join(format!("ferrozap-demo-test-{}", std::process::id()));
+        let files = std::env::temp_dir().join(format!("emberzap-demo-test-{}", std::process::id()));
         let commands = spawn_in(Arc::clone(&store), sink, files.clone());
 
         let wait_for = |pred: &dyn Fn(&Event) -> bool| {

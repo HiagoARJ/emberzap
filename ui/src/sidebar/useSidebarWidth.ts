@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const KEY = "ferrozap.listWidth";
+const KEY = "emberzap.listWidth";
 export const SIDEBAR_MIN = 300;
 export const SIDEBAR_MAX = 560;
 export const SIDEBAR_DEFAULT = 373;

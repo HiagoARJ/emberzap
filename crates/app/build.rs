@@ -1,4 +1,4 @@
-//! Embute o ícone e as informações de versão no `ferrozap.exe`.
+//! Embute o ícone e as informações de versão no `emberzap.exe`.
 //!
 //! Em vez de depender do `rc.exe` (via `winresource`/`embed-resource`), o
 //! script monta o arquivo `.res` diretamente — o formato é simples — e o
@@ -12,7 +12,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-const ICON: &str = "assets/ferrozap.ico";
+const ICON: &str = "assets/classic.ico";
 
 const RT_ICON: u16 = 3;
 const RT_GROUP_ICON: u16 = 14;
@@ -43,8 +43,8 @@ fn main() {
     push_resource(&mut res, RT_VERSION, 1, 0x0030, &version_info());
 
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    let path = out.join("ferrozap.res");
-    fs::write(&path, res).expect("gravando ferrozap.res");
+    let path = out.join("emberzap.res");
+    fs::write(&path, res).expect("gravando emberzap.res");
     println!("cargo:rustc-link-arg-bins={}", path.display());
 }
 
@@ -131,10 +131,10 @@ fn version_info() -> Vec<u8> {
         ("CompanyName", "Jose Hiago Araujo da Costa"),
         ("FileDescription", description.as_str()),
         ("FileVersion", version.as_str()),
-        ("InternalName", "ferrozap"),
+        ("InternalName", "emberzap"),
         ("LegalCopyright", "© Jose Hiago Araujo da Costa. Licença MIT."),
-        ("OriginalFilename", "ferrozap.exe"),
-        ("ProductName", "ferrozap"),
+        ("OriginalFilename", "emberzap.exe"),
+        ("ProductName", "EmberZap"),
         ("ProductVersion", version.as_str()),
     ];
     let entries: Vec<Vec<u8>> = strings

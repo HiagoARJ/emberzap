@@ -9,7 +9,7 @@ use egui::{
     Align, Color32, CornerRadius, FontId, Frame, Id, Key, KeyboardShortcut, Layout, Margin, Modal,
     Modifiers, RichText, ScrollArea, Sense, TextEdit, Ui, Vec2, vec2,
 };
-use ferrozap_core::{Command, CommandSender, Jid, MediaKind, MessageKey};
+use emberzap_core::{Command, CommandSender, Jid, MediaKind, MessageKey};
 
 use super::bubble::sender_color;
 use super::icons;
@@ -233,7 +233,7 @@ impl Composer {
             Mode::Normal => {}
         }
 
-        let field_id = Id::unique(("ferrozap-composer", chat));
+        let field_id = Id::unique(("emberzap-composer", chat));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             let attach = icons::icon_button(
@@ -435,7 +435,7 @@ impl Composer {
         // O diálogo nativo é bloqueante; numa thread própria a janela continua
         // sendo redesenhada enquanto ele está aberto.
         let spawned = std::thread::Builder::new()
-            .name("ferrozap-file-dialog".into())
+            .name("emberzap-file-dialog".into())
             .spawn(move || {
                 let files = rfd::FileDialog::new()
                     .set_title("Anexar arquivos")
@@ -476,9 +476,9 @@ impl Composer {
         let mut send = false;
         let mut cancel = false;
         let mut remove: Option<usize> = None;
-        let caption_id = Id::unique(("ferrozap-caption", chat));
+        let caption_id = Id::unique(("emberzap-caption", chat));
 
-        let response = Modal::new(Id::unique("ferrozap-attachments"))
+        let response = Modal::new(Id::unique("emberzap-attachments"))
             .frame(
                 Frame::popup(ui.style())
                     .fill(theme.surface)

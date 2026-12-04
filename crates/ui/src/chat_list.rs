@@ -8,7 +8,7 @@ use egui::{
     Align2, Color32, CornerRadius, FontId, Frame, Margin, Pos2, Rect, RichText, Sense, Shape,
     Stroke, Ui, pos2, vec2,
 };
-use ferrozap_core::{Chat, ChatActivity, ChatKind, ConnectionState, Jid};
+use emberzap_core::{Chat, ChatActivity, ChatKind, ConnectionState, Jid};
 
 use crate::avatar;
 use crate::env::Env;
@@ -214,7 +214,7 @@ impl ChatList {
                 let by_name = format::fold(&name).contains(&needle);
                 let by_number = digits.len() >= 3
                     && chat.kind == ChatKind::Direct
-                    && ferrozap_core::jid_user(&chat.jid).contains(&digits);
+                    && emberzap_core::jid_user(&chat.jid).contains(&digits);
                 if by_name || by_number {
                     self.rows.push(Row::Chat(index));
                 }

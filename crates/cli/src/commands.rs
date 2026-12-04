@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail};
-use ferrozap_core::{
+use emberzap_core::{
     ChatStore, Command, ConnectionState, MediaKind, Message, MessageContent, MessageKey,
 };
 use serde_json::json;
@@ -609,7 +609,7 @@ mod tests {
     use std::time::Duration;
 
     use clap::Parser;
-    use ferrozap_core::{Event, MessageStatus};
+    use emberzap_core::{Event, MessageStatus};
 
     use super::*;
     use crate::testkit::{FakeBackend, MemStore, World, brt, contact, text_message};
@@ -640,7 +640,7 @@ mod tests {
     }
 
     fn exec(backend: &FakeBackend, args: &[&str]) -> (Result<()>, String) {
-        let cli = Cli::try_parse_from(std::iter::once("ferrozap-cli").chain(args.iter().copied()))
+        let cli = Cli::try_parse_from(std::iter::once("emberzap-cli").chain(args.iter().copied()))
             .unwrap();
         let mut out = Vec::new();
         let result = {
@@ -788,7 +788,7 @@ mod tests {
         }]);
         let (r, _) = exec(&backend, &["send", "ana", "x"]);
         let err = r.unwrap_err().to_string();
-        assert!(err.contains("ferrozap-cli pair"), "{err}");
+        assert!(err.contains("emberzap-cli pair"), "{err}");
     }
 
     #[test]
@@ -810,7 +810,7 @@ mod tests {
                     "SENTF",
                     true,
                     T0 + 7200,
-                    MessageContent::Media(ferrozap_core::Media {
+                    MessageContent::Media(emberzap_core::Media {
                         kind: *kind,
                         mime: "image/jpeg".into(),
                         file_name: None,
@@ -904,7 +904,7 @@ mod tests {
     #[test]
     fn listen_stops_cleanly_on_ctrl_c() {
         let backend = FakeBackend::new(store());
-        let cli = Cli::try_parse_from(["ferrozap-cli", "listen"]).unwrap();
+        let cli = Cli::try_parse_from(["emberzap-cli", "listen"]).unwrap();
         let stop: Arc<AtomicBool> = Arc::default();
         let flag = Arc::clone(&stop);
         thread::spawn(move || {
@@ -993,7 +993,7 @@ mod tests {
                 id,
                 false,
                 ts,
-                MessageContent::Media(ferrozap_core::Media {
+                MessageContent::Media(emberzap_core::Media {
                     kind: MediaKind::Image,
                     mime: "image/jpeg".into(),
                     file_name: None,

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, bail};
-use ferrozap_core::{
+use emberzap_core::{
     ChatPatch, ChatStore, Command, Contact, Event, Jid as JidText, MAX_PINNED, Media, MediaKind,
     Message, MessageContent, MessageKey, MessageStatus, PIN_LIMIT_MESSAGE, PrivacySetting,
     PrivacySettings, PrivacyValue, Profile, Quoted, Reply,
@@ -52,7 +52,7 @@ pub(crate) async fn handle(ctx: &Ctx, command: Command) {
         Command::MarkRead { chat } => ("Marcar como lida", mark_read(ctx, chat).await),
         Command::MarkPlayed { key } => ("Marcar áudio como ouvido", mark_played(ctx, key).await),
         Command::DownloadMedia { key } => {
-            if key.chat == ferrozap_core::STATUS_BROADCAST {
+            if key.chat == emberzap_core::STATUS_BROADCAST {
                 crate::status::request_download(ctx, key);
                 return;
             }
@@ -356,6 +356,12 @@ async fn send_text(
         None => None,
     };
 
+    let (text, mentions) = if to.is_group() {
+        group_mentions(ctx, &to, text).await
+    } else {
+        (text, Vec::new())
+    };
+
     // A lib aceita o id por `SendOptions`, então ele nasce aqui e a mensagem
     // pendente já fica com o id definitivo, sem troca posterior.
     let key = MessageKey {
@@ -367,11 +373,64 @@ async fn send_text(
     pending.quoted = quote.as_ref().map(|(_, quoted)| quoted.clone());
     store_pending(ctx, pending).await?;
 
-    let message = match quote {
-        Some((context, _)) => wa::Message::text_with_context(text, context),
+    let context = match quote {
+        Some((context, _)) => Some(context),
+        None if !mentions.is_empty() => Some(wa::ContextInfo::default()),
+        None => None,
+    };
+    let message = match context {
+        Some(mut context) => {
+            context.mentioned_jid = mentions;
+            wa::Message::text_with_context(text, context)
+        }
         None => wa::Message::text(text),
     };
     deliver(ctx, to, message, &key).await
+}
+
+/// Usuários citados com "@" no texto (`@<5–20 dígitos>` que não esteja colado a letra ou
+/// número), na ordem e sem repetir. É assim que a interface põe uma menção escolhida da lista.
+fn mention_users(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (at, _) in text.match_indices('@') {
+        let glued = text[..at].chars().next_back().is_some_and(char::is_alphanumeric);
+        let digits: String = text[at + 1..].chars().take_while(char::is_ascii_digit).collect();
+        let next_glued = text[at + 1 + digits.len()..]
+            .chars()
+            .next()
+            .is_some_and(char::is_alphanumeric);
+        if !glued && !next_glued && (5..=20).contains(&digits.len()) && !out.contains(&digits) {
+            out.push(digits);
+        }
+    }
+    out
+}
+
+/// Menções de uma mensagem de grupo: o `mentionedJid` de cada `@<usuário>` do texto, no
+/// endereço que o grupo usa. Em grupo por LID o número vira o LID (no texto também), senão o
+/// LID conhecido vira o número; sem o mapeamento, fica como veio. Até 13 dígitos é telefone.
+async fn group_mentions(ctx: &Ctx, group: &Jid, mut text: String) -> (String, Vec<String>) {
+    let users = mention_users(&text);
+    if users.is_empty() {
+        return (text, Vec::new());
+    }
+    let lid_group = group_uses_lid(ctx, group).await;
+    let mut jids = Vec::with_capacity(users.len());
+    for user in users {
+        let is_lid = user.len() > 13;
+        let jid = if is_lid { Jid::lid(user.as_str()) } else { Jid::pn(user.as_str()) };
+        let entry = ctx.client.get_lid_pn_entry(&jid).await.ok().flatten();
+        let target = match (lid_group, is_lid, entry) {
+            (true, false, Some(entry)) => Jid::lid(&*entry.lid),
+            (false, true, Some(entry)) => Jid::pn(&*entry.phone_number),
+            _ => jid,
+        };
+        if target.user != user.as_str() {
+            text = text.replace(&format!("@{user}"), &format!("@{}", target.user));
+        }
+        jids.push(target.to_string());
+    }
+    (text, jids)
 }
 
 /// `ContextInfo` da resposta e o resumo exibido acima da bolha. `target` é a conversa para
@@ -481,7 +540,7 @@ fn prepare_media(path: &Path, kind: MediaKind, caption: Option<String>) -> Resul
             let is_ogg = mime == "audio/ogg";
             // Decodifica o arquivo inteiro: duração exata para qualquer
             // formato e a forma de onda que o telefone desenha na nota de voz.
-            match ferrozap_media::probe(path) {
+            match emberzap_media::probe(path) {
                 Ok(info) => {
                     meta.duration_secs = Some(info.duration_secs).filter(|&s| s > 0);
                     if kind == MediaKind::Voice && is_ogg {
@@ -640,7 +699,7 @@ pub(crate) async fn upload_sticker_sound(
         )
         .await?;
     let meta = media::OutgoingMedia {
-        mime: ferrozap_media::VOICE_MIME.to_owned(),
+        mime: emberzap_media::VOICE_MIME.to_owned(),
         duration_secs,
         ..Default::default()
     };
@@ -873,7 +932,7 @@ where
     }
 }
 
-async fn existing_chat(ctx: &Ctx, chat: &str) -> Result<ferrozap_core::Chat> {
+async fn existing_chat(ctx: &Ctx, chat: &str) -> Result<emberzap_core::Chat> {
     let lookup = chat.to_owned();
     with_store(ctx, move |store| store.get_chat(&lookup))
         .await?
@@ -1132,7 +1191,7 @@ async fn set_chat_disappearing(ctx: &Ctx, chat: JidText, secs: Option<u32>) -> R
     let notice = Message {
         key: MessageKey {
             chat: chat.clone(),
-            id: format!("ferrozap-ephemeral-{}", ctx.client.generate_message_id()),
+            id: format!("emberzap-ephemeral-{}", ctx.client.generate_message_id()),
             from_me: true,
         },
         sender: me,
@@ -1816,6 +1875,16 @@ mod tests {
     }
 
     #[test]
+    fn mentions_come_from_at_numbers_in_the_text() {
+        assert_eq!(
+            mention_users("@5511988887777 e @123456789012345, de novo @5511988887777"),
+            ["5511988887777", "123456789012345"]
+        );
+        // E-mail, número curto e "@" colado em texto não são menções.
+        assert!(mention_users("ana@5511988887777 @12 @551199a 50@").is_empty());
+    }
+
+    #[test]
     fn private_reply_quote_points_to_the_group() {
         let original = stored(
             MessageContent::Text("alguém tem o .env?".into()),
@@ -1900,7 +1969,7 @@ mod tests {
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("ferrozap-wa-test-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("emberzap-wa-test-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

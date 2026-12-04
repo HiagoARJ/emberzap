@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use ferrozap_core::{Media, MessageKey, STATUS_BROADCAST, StatusContent, StatusItem};
+use emberzap_core::{Media, MessageKey, STATUS_BROADCAST, StatusContent, StatusItem};
 use rusqlite::{Connection, OptionalExtension, Row, named_params, params};
 
 use super::{media_kind_code, media_kind_from, path_to_sql};
@@ -254,7 +254,7 @@ pub(crate) fn clear(conn: &Connection) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ferrozap_core::{ChatStore, MediaKind};
+    use emberzap_core::{ChatStore, MediaKind};
 
     use crate::SqliteChatStore;
 

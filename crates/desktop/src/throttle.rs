@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use ferrozap_core::Notification;
+use emberzap_core::Notification;
 
 struct Slot {
     last_shown: Instant,

@@ -136,7 +136,7 @@ const GROUP_PEOPLE: Person[] = [
   { jid: "5551995556677@s.whatsapp.net", name: "Elisa Martins" },
 ];
 
-const mediaPath = (name: string) => `C:\\Users\\voce\\Downloads\\ferrozap\\${name}`;
+const mediaPath = (name: string) => `C:\\Users\\voce\\Downloads\\emberzap\\${name}`;
 
 function media(kind: MediaKind, over: Partial<Media> = {}): Media {
   const mime: Record<MediaKind, string> = {

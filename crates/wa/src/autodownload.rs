@@ -5,7 +5,7 @@
 //! o backend (o app Tauri) atualiza com [`AutoDownload::set`] na inicialização e a cada mudança
 //! de configuração. Foi escolhido no lugar de um `Command` porque a regra vale desde a primeira
 //! mensagem da fila offline (não há corrida com o canal de comandos) e não muda o contrato do
-//! `ferrozap-core`, que os outros backends (demonstração, TUI, CLI) teriam de tratar.
+//! `emberzap-core`, que os outros backends (demonstração, TUI, CLI) teriam de tratar.
 //!
 //! Só mensagens novas, ao vivo ou da fila offline, passam por aqui ([`on_new_message`]); o
 //! histórico antigo nunca é baixado sozinho (a interface pede o que fica visível na tela).
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::Duration;
 
-use ferrozap_core::{Jid, Media, MediaKind, Message, MessageContent, MessageKey};
+use emberzap_core::{Jid, Media, MediaKind, Message, MessageContent, MessageKey};
 use tokio::sync::Semaphore;
 use whatsapp_rust::http::HttpStatusError;
 
@@ -278,8 +278,8 @@ pub(crate) fn on_new_message(ctx: &Ctx, message: &Message) {
 /// Status novo (de `status@broadcast`) gravado: as regras valem com a chave
 /// `status@broadcast` (exceção própria ou o padrão). Status ficam em tabela própria e têm o
 /// download deles (`status::request_download`, que também não repete pedidos).
-pub(crate) fn on_new_status(ctx: &Ctx, item: &ferrozap_core::StatusItem) {
-    let ferrozap_core::StatusContent::Media(media) = &item.content else {
+pub(crate) fn on_new_status(ctx: &Ctx, item: &emberzap_core::StatusItem) {
+    let emberzap_core::StatusContent::Media(media) = &item.content else {
         return;
     };
     if item.key.from_me || media.local_path.is_some() || media.opaque.is_empty() {
@@ -288,7 +288,7 @@ pub(crate) fn on_new_status(ctx: &Ctx, item: &ferrozap_core::StatusItem) {
     if ctx
         .downloads
         .policy
-        .should_download(ferrozap_core::STATUS_BROADCAST, media)
+        .should_download(emberzap_core::STATUS_BROADCAST, media)
     {
         crate::status::request_download(ctx, item.key.clone());
     }
@@ -327,7 +327,7 @@ pub(crate) fn request(ctx: &Ctx, key: MessageKey, origin: Origin) {
         drop(reservation);
         match result {
             Ok(()) => crate::thumbnails::after_download(&ctx, &key).await,
-            Err(failure) => ctx.emit(ferrozap_core::Event::MediaFailed {
+            Err(failure) => ctx.emit(emberzap_core::Event::MediaFailed {
                 key,
                 message: failure.message(),
             }),

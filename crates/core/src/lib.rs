@@ -1,4 +1,4 @@
-//! Contratos compartilhados do ferrozap: modelo de domínio, canal
+//! Contratos compartilhados do EmberZap: modelo de domínio, canal
 //! interface↔backend e a interface do armazenamento local.
 
 pub mod bridge;

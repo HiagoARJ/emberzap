@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Result, bail};
-use ferrozap_core::{ChatKind, ChatStore, Jid, jid_user};
+use emberzap_core::{ChatKind, ChatStore, Jid, jid_user};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolvedChat {

@@ -1,7 +1,7 @@
 //! Painel de figurinhas/GIFs: reenvio sem novo upload e favoritas no app state.
 
 use anyhow::{Context as _, Result, bail};
-use ferrozap_core::{Media, MediaCommand, MediaKind, Message, MessageContent, MessageKey, Reply};
+use emberzap_core::{Media, MediaCommand, MediaKind, Message, MessageContent, MessageKey, Reply};
 use whatsapp_rust::buffa::MessageField;
 use whatsapp_rust::schemas;
 use whatsapp_rust::upload::UploadOptions;

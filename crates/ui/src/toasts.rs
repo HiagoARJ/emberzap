@@ -50,7 +50,7 @@ impl Toasts {
             return;
         }
 
-        egui::Area::new(Id::unique("ferrozap-toasts"))
+        egui::Area::new(Id::unique("emberzap-toasts"))
             .order(Order::Foreground)
             .anchor(Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0))
             .interactable(true)

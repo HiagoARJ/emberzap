@@ -2,9 +2,9 @@
 //! notificações e instância única próprias: o `identifier` do Tauri leva o id da conta, e com
 //! ele mudam o mutex do plugin de instância única e a pasta do WebView2.
 //!
-//! - Conta principal: sem `--profile`, dados em `%LOCALAPPDATA%\ferrozap` (onde sempre estiveram).
-//! - Contas extras: `--profile <id>`, dados em `ferrozap\profiles\<id>`, listadas em
-//!   `ferrozap\accounts.json`. A principal abre as extras (na bandeja) ao iniciar, então a
+//! - Conta principal: sem `--profile`, dados em `%LOCALAPPDATA%\emberzap` (onde sempre estiveram).
+//! - Contas extras: `--profile <id>`, dados em `emberzap\profiles\<id>`, listadas em
+//!   `emberzap\accounts.json`. A principal abre as extras (na bandeja) ao iniciar, então a
 //!   inicialização com o Windows vale para todas.
 //! - Remover uma conta desconecta o aparelho e tira a conta da lista; as pastas que sobraram
 //!   são apagadas pela principal na próxima vez que ela abrir.
@@ -15,7 +15,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use ferrozap_core::Command;
+use emberzap_core::Command;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
@@ -73,7 +73,7 @@ pub fn identifier(base: &str, profile: Option<&str>) -> String {
 }
 
 fn list_path() -> anyhow::Result<PathBuf> {
-    Ok(ferrozap_desktop::root_dir()?.join(LIST_FILE))
+    Ok(emberzap_desktop::root_dir()?.join(LIST_FILE))
 }
 
 fn load() -> List {
@@ -109,14 +109,14 @@ pub fn extra_ids() -> Vec<String> {
 
 /// Há mais de uma conta: aí janela, bandeja e notificações dizem de qual conta são.
 pub fn has_several() -> bool {
-    ferrozap_desktop::profile().is_some() || !extra_ids().is_empty()
+    emberzap_desktop::profile().is_some() || !extra_ids().is_empty()
 }
 
 /// Primeiro `conta-N` (N ≥ 2) que não está na lista nem tem pasta sobrando.
 fn next_id(taken: &[String]) -> anyhow::Result<String> {
     for n in 2.. {
         let id = format!("conta-{n}");
-        if !taken.contains(&id) && !ferrozap_desktop::profile_dir(&id)?.exists() {
+        if !taken.contains(&id) && !emberzap_desktop::profile_dir(&id)?.exists() {
             return Ok(id);
         }
     }
@@ -167,7 +167,7 @@ fn launch(id: &str, minimized: bool) -> anyhow::Result<()> {
 /// Na conta principal, ao iniciar: apaga o que sobrou de contas removidas e abre as extras
 /// na bandeja. Conta extra já aberta só recebe os argumentos e continua como está.
 pub fn start_extras() {
-    if ferrozap_desktop::profile().is_some() {
+    if emberzap_desktop::profile().is_some() {
         return;
     }
     let ids = extra_ids();
@@ -181,7 +181,7 @@ pub fn start_extras() {
 
 /// Pastas de contas que saíram da lista: dados (`profiles/<id>`) e WebView2 (`<identifier>`).
 fn clean_removed(keep: &[String]) {
-    let Ok(dir) = ferrozap_desktop::root_dir().map(|r| r.join("profiles")) else {
+    let Ok(dir) = emberzap_desktop::root_dir().map(|r| r.join("profiles")) else {
         return;
     };
     let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -204,13 +204,13 @@ fn clean_removed(keep: &[String]) {
 
 /// Pasta do WebView2 de uma conta extra (`%LOCALAPPDATA%\<identifier>`).
 fn webview_dir(id: &str) -> Option<PathBuf> {
-    let root = ferrozap_desktop::root_dir().ok()?;
+    let root = emberzap_desktop::root_dir().ok()?;
     let local = root.parent()?;
     Some(local.join(identifier(BASE_IDENTIFIER, Some(id))))
 }
 
 /// O `identifier` do `tauri.conf.json`.
-pub const BASE_IDENTIFIER: &str = "com.ferrozap.desktop";
+pub const BASE_IDENTIFIER: &str = "com.emberzap.desktop";
 
 /// "Adicionar conta": cria a pasta (com as personalizações da conta atual), põe na lista e
 /// abre a janela nova, que mostra o QR.
@@ -219,7 +219,7 @@ pub fn add(app: &AppHandle) -> Result<(), String> {
         let mut list = load();
         let taken: Vec<String> = list.accounts.iter().map(|e| e.id.clone()).collect();
         let id = next_id(&taken)?;
-        let dir = ferrozap_desktop::profile_dir(&id)?;
+        let dir = emberzap_desktop::profile_dir(&id)?;
         std::fs::create_dir_all(&dir).with_context(|| format!("criando {}", dir.display()))?;
         let state = app.state::<AppState>();
         seed_settings(&state.data_dir, &dir);
@@ -329,7 +329,7 @@ pub fn quit_all(app: &AppHandle) {
 /// "Remover esta conta" (só nas extras): confirma, desconecta o aparelho, tira da lista e
 /// fecha. A pasta é apagada pela principal na próxima abertura.
 pub fn remove_current(app: &AppHandle) {
-    let Some(id) = ferrozap_desktop::profile().map(str::to_owned) else {
+    let Some(id) = emberzap_desktop::profile().map(str::to_owned) else {
         return;
     };
     let app = app.clone();
@@ -394,7 +394,7 @@ pub struct AccountMode {
 #[tauri::command]
 pub async fn account_mode() -> AccountMode {
     tauri::async_runtime::spawn_blocking(|| AccountMode {
-        removable: ferrozap_desktop::profile().is_some(),
+        removable: emberzap_desktop::profile().is_some(),
         several: has_several(),
     })
     .await
@@ -424,30 +424,30 @@ mod tests {
 
     #[test]
     fn identifier_keeps_the_main_one() {
-        assert_eq!(identifier(BASE_IDENTIFIER, None), "com.ferrozap.desktop");
-        assert_eq!(identifier(BASE_IDENTIFIER, Some("conta-2")), "com.ferrozap.desktop.conta-2");
+        assert_eq!(identifier(BASE_IDENTIFIER, None), "com.emberzap.desktop");
+        assert_eq!(identifier(BASE_IDENTIFIER, Some("conta-2")), "com.emberzap.desktop.conta-2");
     }
 
     #[test]
     fn rebase_moves_only_personalization_paths() {
-        let from = Path::new(r"C:\dados\ferrozap");
-        let to = Path::new(r"C:\dados\ferrozap\profiles\conta-2");
+        let from = Path::new(r"C:\dados\emberzap");
+        let to = Path::new(r"C:\dados\emberzap\profiles\conta-2");
         let mut value = serde_json::json!({
-            "chatBackgroundDark": { "imagePath": r"C:\dados\ferrozap\backgrounds\a.jpg" },
-            "customEmojiFontPath": r"C:\dados\ferrozap\fonts\e.ttf",
-            "outro": r"C:\dados\ferrozap\chats.db",
-            "lista": [r"C:\dados\ferrozap\icon\custom.png"],
+            "chatBackgroundDark": { "imagePath": r"C:\dados\emberzap\backgrounds\a.jpg" },
+            "customEmojiFontPath": r"C:\dados\emberzap\fonts\e.ttf",
+            "outro": r"C:\dados\emberzap\chats.db",
+            "lista": [r"C:\dados\emberzap\icon\custom.png"],
         });
         rebase_paths(&mut value, from, to);
         assert_eq!(
             value["chatBackgroundDark"]["imagePath"],
-            r"C:\dados\ferrozap\profiles\conta-2\backgrounds\a.jpg"
+            r"C:\dados\emberzap\profiles\conta-2\backgrounds\a.jpg"
         );
         assert_eq!(
             value["customEmojiFontPath"],
-            r"C:\dados\ferrozap\profiles\conta-2\fonts\e.ttf"
+            r"C:\dados\emberzap\profiles\conta-2\fonts\e.ttf"
         );
-        assert_eq!(value["outro"], r"C:\dados\ferrozap\chats.db");
-        assert_eq!(value["lista"][0], r"C:\dados\ferrozap\profiles\conta-2\icon\custom.png");
+        assert_eq!(value["outro"], r"C:\dados\emberzap\chats.db");
+        assert_eq!(value["lista"][0], r"C:\dados\emberzap\profiles\conta-2\icon\custom.png");
     }
 }

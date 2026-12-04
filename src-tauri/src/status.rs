@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ferrozap_core::status::{
+use emberzap_core::status::{
     MAX_STATUS_TEXT, STATUS_FONTS, build_feed, hex_color, parse_hex_color,
 };
-use ferrozap_core::{
+use emberzap_core::{
     self as core, Command, Reply, ReplyReceiver, STATUS_BROADCAST, STATUS_TTL_SECS, StatusCommand,
 };
 use serde::Serialize;

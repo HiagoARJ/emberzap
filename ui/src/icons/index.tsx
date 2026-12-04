@@ -2,7 +2,7 @@
 // desenho de cada um pode mudar sem tocar em quem usa.
 //
 // Base: lucide (`lucide-react` 0.544, ISC). Cada `IconXxx` embrulha o ícone lucide
-// equivalente com os padrões do ferrozap: `size` 20, traço 1.75, `aria-hidden`.
+// equivalente com os padrões do emberzap: `size` 20, traço 1.75, `aria-hidden`.
 // Onde o lucide não tem o conceito, o desenho é "composto" no mesmo estilo (grade 24,
 // traço escalável, pontas e junções redondas, sem preenchimento salvo onde o lucide
 // também usa) por `createLucideIcon`, de preferência reaproveitando caminhos de ícones

@@ -1,6 +1,6 @@
-//! Lógica do `ferrozap-cli`.
+//! Lógica do `emberzap-cli`.
 //!
-//! Tudo aqui depende só de `ferrozap-core`: os comandos leem de um
+//! Tudo aqui depende só de `emberzap-core`: os comandos leem de um
 //! [`ChatStore`] e falam com o backend por [`CommandSender`] e pelo fluxo de
 //! [`Event`]s. A montagem real (SQLite + WhatsApp) fica em `wiring`, atrás da
 //! feature `full`.
@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
-use ferrozap_core::{ChatStore, CommandSender, EventSink};
+use emberzap_core::{ChatStore, CommandSender, EventSink};
 
 pub mod args;
 pub mod commands;

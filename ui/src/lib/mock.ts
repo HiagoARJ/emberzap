@@ -273,8 +273,8 @@ const SEED_LISTS: Record<Jid, string[]> = {
   [grp("099900011122")]: ["lista-trabalho"],
 };
 
-const SETTINGS_KEY = "ferrozap.mock.settings";
-const FILES_KEY = "ferrozap.mock.files";
+const SETTINGS_KEY = "emberzap.mock.settings";
+const FILES_KEY = "emberzap.mock.files";
 
 function withSettingsDefaults(raw: Partial<Settings>): Settings {
   const bg = (b: Partial<ChatBackground> | undefined): ChatBackground => ({ ...DEFAULT_CHAT_BACKGROUND, ...(b ?? {}) });
@@ -329,7 +329,7 @@ function importFile(source: string, folder: string, fileName?: string): Imported
   if (!url) throw new Error("Não foi possível ler a imagem escolhida.");
   if (!url.startsWith("data:image/")) throw new Error("O arquivo escolhido não é uma imagem.");
   const ext = baseName(source).split(".").pop()?.toLowerCase() || "png";
-  const path = `C:\\Users\\voce\\AppData\\Roaming\\ferrozap\\${folder}\\${fileName ?? `${Date.now().toString(36)}.${ext}`}`;
+  const path = `C:\\Users\\voce\\AppData\\Roaming\\emberzap\\${folder}\\${fileName ?? `${Date.now().toString(36)}.${ext}`}`;
   db.files.set(path, url);
   saveFiles();
   return { path, url };
@@ -349,7 +349,7 @@ function withImageUrls(s: Settings): Settings {
 /** Paisagem de exemplo para o papel de parede (capturas e testes no console). */
 function sampleBackground(): ImportedFile {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000"><defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b37f"/><stop offset=".55" stop-color="#f08a7e"/><stop offset="1" stop-color="#6a4c93"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#c)"/><circle cx="1120" cy="430" r="120" fill="#fff3d6" opacity=".9"/><path d="M0 640 260 470 470 590 720 400 980 610 1220 480 1600 640V1000H0z" fill="#4b3a78"/><path d="M0 760 300 640 560 730 860 600 1120 720 1400 640 1600 700V1000H0z" fill="#2f2654"/><path d="M0 860 380 790 700 850 1040 780 1360 840 1600 800V1000H0z" fill="#1b1736"/></svg>`;
-  const path = "C:\\Users\\voce\\AppData\\Roaming\\ferrozap\\backgrounds\\exemplo.svg";
+  const path = "C:\\Users\\voce\\AppData\\Roaming\\emberzap\\backgrounds\\exemplo.svg";
   const url = svgUrl(svg);
   db.files.set(path, url);
   return { path, url };
@@ -1118,7 +1118,7 @@ const COMMANDS: Record<string, Handler> = {
         emit({ type: "mediaFailed", key, message: "O arquivo não está mais disponível no servidor." });
         return;
       }
-      const localPath = `C:\\Users\\voce\\Downloads\\ferrozap\\${fileName}`;
+      const localPath = `C:\\Users\\voce\\Downloads\\emberzap\\${fileName}`;
       const localUrl = m.kind === "image" || m.kind === "sticker" || m.kind === "gif" ? mediaSvg(key.id, m.width ?? 320, m.height ?? 240) : m.thumbnail ?? mediaSvg(key.id);
       replaceMessage(key, (msg) => (msg.content.type === "media" ? { ...msg, content: { type: "media", media: { ...msg.content.media, localPath, localUrl } } } : msg));
       emit({ type: "mediaDownloaded", key, localPath, localUrl });
@@ -1151,6 +1151,12 @@ const COMMANDS: Record<string, Handler> = {
     const key = a.key as MessageKey;
     const message = (db.chats.get(key.chat)?.messages ?? []).find((m) => m.key.id === key.id);
     return message?.content.type === "media" && message.content.media.kind === "sticker" ? { id: `mock-${key.id}`, favorite: false } : null;
+  },
+  group_participants: (a) => {
+    const messages = db.chats.get(str(a, "chat"))?.messages ?? [];
+    const seen = new Map<Jid, string>();
+    for (const m of messages) if (!m.key.fromMe && m.senderName) seen.set(m.sender, m.senderName);
+    return [...seen].map(([jid, name]) => ({ jid, name, pushName: null, saved: true }));
   },
   save_file_as: (a) => console.info("[mock] salvar como", a.path, "→", a.dest),
   share_file: (a) => console.info("[mock] compartilhar", a.path),
@@ -1220,7 +1226,7 @@ const COMMANDS: Record<string, Handler> = {
   },
   save_temp: (a) => {
     const name = str(a, "fileName");
-    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\ferrozap\\${Date.now()}-${name}`;
+    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\emberzap\\${Date.now()}-${name}`;
     const ext = name.split(".").pop()?.toLowerCase() ?? "";
     db.temp.set(path, `data:${MIME[ext] ?? "application/octet-stream"};base64,${String(a.bytesBase64 ?? "")}`);
     return path;
@@ -1243,7 +1249,7 @@ const COMMANDS: Record<string, Handler> = {
     if (!chat) return null;
     const durationSecs = Math.max(1, Math.round((Date.now() - rec.startedAt) / 1000));
     const waveform = Array.from({ length: 64 }, () => Math.round(10 + Math.random() * 85));
-    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\ferrozap\\voz-${Date.now()}.ogg`;
+    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\emberzap\\voz-${Date.now()}.ogg`;
     pushOutgoing(chat, { type: "media", media: { ...media("voice", "audio/ogg; codecs=opus", path, { size: durationSecs * 2400 }), durationSecs, waveform, localPath: path } }, null);
     return { path, durationSecs, waveform };
   },

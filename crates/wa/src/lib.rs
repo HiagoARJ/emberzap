@@ -1,4 +1,4 @@
-﻿//! Backend de protocolo: adapta a crate `whatsapp-rust` ao contrato do `ferrozap-core`.
+﻿//! Backend de protocolo: adapta a crate `whatsapp-rust` ao contrato do `emberzap-core`.
 
 mod autodownload;
 mod calls;
@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
-use ferrozap_core::{ChatStore, CommandSender, EventSink, Media, MediaKind};
+use emberzap_core::{ChatStore, CommandSender, EventSink, Media, MediaKind};
 
 pub use autodownload::{AutoDownload, AutoDownloadPolicy, AutoDownloadRules, MAX_SIZE_MB};
 pub use stickers::{PickerInfo, picker_info};
@@ -54,7 +54,7 @@ pub struct WaConfig {
     /// Sessão em `data_dir/session.db`, mídia em `data_dir/media`, avatares
     /// em `data_dir/avatars`.
     pub data_dir: PathBuf,
-    /// Nome exibido em "Dispositivos conectados", ex. "ferrozap".
+    /// Nome exibido em "Dispositivos conectados", ex. "emberzap".
     pub device_name: String,
     /// Regras do download automático, atualizáveis com o backend rodando
     /// ([`AutoDownload::set`]); o `Default` não baixa nada sozinho.
@@ -72,12 +72,12 @@ pub fn spawn(
         .with_context(|| format!("criar {}", config.data_dir.display()))?;
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
-        .thread_name("ferrozap-wa-rt")
+        .thread_name("emberzap-wa-rt")
         .build()
         .context("criar o runtime tokio")?;
     let (sender, receiver) = CommandSender::channel();
     std::thread::Builder::new()
-        .name("ferrozap-wa".to_owned())
+        .name("emberzap-wa".to_owned())
         .spawn(move || {
             runtime.block_on(session::supervise(config, store, sink, receiver));
             runtime.shutdown_timeout(std::time::Duration::from_secs(5));

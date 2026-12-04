@@ -123,7 +123,7 @@ pub fn tone_samples(tone: Tone, rate: u32) -> Vec<f32> {
 pub fn play_tone(device: Option<&str>, tone: Tone) -> Result<()> {
     let device = device.map(str::to_owned);
     thread::Builder::new()
-        .name("ferrozap-tone".into())
+        .name("emberzap-tone".into())
         .spawn(move || {
             if let Err(e) = play_blocking(device.as_deref(), tone) {
                 log::warn!("não foi possível tocar o aviso sonoro: {e:#}");

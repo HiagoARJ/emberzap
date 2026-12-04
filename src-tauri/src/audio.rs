@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use ferrozap_media::{Player, Recorder};
+use emberzap_media::{Player, Recorder};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::dto::{AudioEvent, PlaybackState};
@@ -53,7 +53,7 @@ impl Audio {
     pub fn init_player(app: &AppHandle) {
         let app = app.clone();
         let _ = std::thread::Builder::new()
-            .name("ferrozap-audio-init".into())
+            .name("emberzap-audio-init".into())
             .spawn(move || {
                 let state = app.state::<AppState>();
                 let device = state.settings().output_device;
@@ -69,7 +69,7 @@ impl Audio {
     pub fn set_output(&self, app: &AppHandle, device: Option<String>) {
         let app = app.clone();
         let _ = std::thread::Builder::new()
-            .name("ferrozap-audio-output".into())
+            .name("emberzap-audio-output".into())
             .spawn(move || {
                 let player = match Player::with_device(device.as_deref()) {
                     Ok(player) => player,
@@ -97,7 +97,7 @@ impl Audio {
     }
 
     /// Estado atual sem esperar o player abrir.
-    fn snapshot(&self) -> Option<ferrozap_media::PlaybackState> {
+    fn snapshot(&self) -> Option<emberzap_media::PlaybackState> {
         self.player
             .get()
             .and_then(|slot| lock(slot).as_ref().map(Player::state))
@@ -192,7 +192,7 @@ impl Audio {
     pub fn stop_recording(
         &self,
         out: Option<&Path>,
-    ) -> Result<Option<ferrozap_media::VoiceNote>, String> {
+    ) -> Result<Option<emberzap_media::VoiceNote>, String> {
         let mut rec = lock(&self.rec);
         match &*rec {
             Rec::Idle => return Ok(None),
@@ -246,7 +246,7 @@ impl Audio {
         }
         let app = app.clone();
         let spawned = std::thread::Builder::new()
-            .name("ferrozap-audio-tick".into())
+            .name("emberzap-audio-tick".into())
             .spawn(move || tick_loop(&app));
         if let Err(err) = spawned {
             log::warn!("sem thread de estado do áudio: {err}");
@@ -305,7 +305,7 @@ fn tick_loop(app: &AppHandle) {
     }
 }
 
-pub fn playback(state: &ferrozap_media::PlaybackState) -> PlaybackState {
+pub fn playback(state: &emberzap_media::PlaybackState) -> PlaybackState {
     PlaybackState {
         path: state
             .path

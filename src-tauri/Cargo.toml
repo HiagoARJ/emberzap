@@ -1,12 +1,12 @@
 [package]
-name = "ferrozap-app"
-description = "ferrozap: cliente WhatsApp para desktop (app Tauri 2 + interface React em ui/)"
+name = "emberzap-app"
+description = "emberzap: cliente WhatsApp para desktop (app Tauri 2 + interface React em ui/)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "ferrozap"
+name = "emberzap"
 path = "src/main.rs"
 
 [build-dependencies]
@@ -16,14 +16,14 @@ tauri-build = { version = "2.7.4", features = [] }
 anyhow = "1.0.104"
 base64 = "0.22.1"
 env_logger = "0.11.11"
-ferrozap-core = { version = "0.1.0", path = "../crates/core" }
-ferrozap-demo = { version = "0.1.0", path = "../crates/demo" }
-ferrozap-desktop = { version = "0.1.0", path = "../crates/desktop" }
+emberzap-core = { version = "0.1.0", path = "../crates/core" }
+emberzap-demo = { version = "0.1.0", path = "../crates/demo" }
+emberzap-desktop = { version = "0.1.0", path = "../crates/desktop" }
 # "Exportar conversa" (a mesma lógica da CLI).
-ferrozap-export = { version = "0.1.0", path = "../crates/export" }
-ferrozap-media = { version = "0.1.0", path = "../crates/media" }
-ferrozap-store = { version = "0.1.0", path = "../crates/store" }
-ferrozap-wa = { version = "0.1.0", path = "../crates/wa" }
+emberzap-export = { version = "0.1.0", path = "../crates/export" }
+emberzap-media = { version = "0.1.0", path = "../crates/media" }
+emberzap-store = { version = "0.1.0", path = "../crates/store" }
+emberzap-wa = { version = "0.1.0", path = "../crates/wa" }
 # Fundos de conversa e ícone do programa importados (`imports.rs`, `app_icon.rs`); a mesma
 # versão do resto do workspace, com ICO para o ícone personalizado.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "ico"] }
@@ -43,7 +43,7 @@ tauri-plugin-single-instance = "2.5.5"
 tokio = { version = "1.54.1", features = ["time"] }
 
 # Vidro da janela (Mica/Acrylic), DWM (cantos, borda escura) e toasts com clique.
-# A mesma versão do `windows` que o Tauri e o `ferrozap-desktop` já usam.
+# A mesma versão do `windows` que o Tauri e o `emberzap-desktop` já usam.
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = { version = "0.6.2", features = ["std"] }
 # A mesma do Tauri/wry: avisar o WebView2 quando a janela sai de vista (`window.rs`).

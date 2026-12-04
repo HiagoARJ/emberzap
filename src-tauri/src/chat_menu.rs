@@ -1,13 +1,13 @@
 //! Menu ⋮ da conversa: exportar, denunciar, encaminhar, favoritar e listas de conversas.
-//! A exportação usa a mesma lógica da CLI (`ferrozap-export`); o resto passa pelo backend
+//! A exportação usa a mesma lógica da CLI (`emberzap-export`); o resto passa pelo backend
 //! (`ChatMenuCommand`) e a interface relê pelo `ChatsChanged`/`MessagesChanged`.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ferrozap_core::chat_menu::MAX_FORWARD_CHATS;
-use ferrozap_core::{
+use emberzap_core::chat_menu::MAX_FORWARD_CHATS;
+use emberzap_core::{
     self as core, ChatMenuCommand, ChatStore, Command, Forwarded, MessageMarks, Reply,
     ReplyReceiver,
 };
@@ -146,17 +146,17 @@ fn dto_list(list: core::ChatList) -> ChatList {
 
 // ───────────────────────────── Exportar ─────────────────────────────
 
-fn export_format(format: ExportFormat) -> ferrozap_export::Format {
+fn export_format(format: ExportFormat) -> emberzap_export::Format {
     match format {
-        ExportFormat::Txt => ferrozap_export::Format::Txt,
-        ExportFormat::Html => ferrozap_export::Format::Html,
-        ExportFormat::Json => ferrozap_export::Format::Json,
+        ExportFormat::Txt => emberzap_export::Format::Txt,
+        ExportFormat::Html => emberzap_export::Format::Html,
+        ExportFormat::Json => emberzap_export::Format::Json,
     }
 }
 
 /// Grava a exportação; `path` é o arquivo escolhido ou uma pasta (aí vai o nome do WhatsApp,
 /// "Conversa do WhatsApp com X"). Com mídia, baixa antes as que faltam (dentro dos tetos de
-/// `ferrozap-export`) e gera um `.zip`. Devolve o caminho final.
+/// `emberzap-export`) e gera um `.zip`. Devolve o caminho final.
 #[tauri::command]
 pub async fn export_chat(
     app: AppHandle,
@@ -180,8 +180,8 @@ pub async fn export_chat(
             return Ok(Vec::new());
         }
         let messages =
-            ferrozap_export::load_all_messages(state.store.as_ref(), &lookup).map_err(err)?;
-        Ok(ferrozap_export::missing_media(&messages))
+            emberzap_export::load_all_messages(state.store.as_ref(), &lookup).map_err(err)?;
+        Ok(emberzap_export::missing_media(&messages))
     })
     .await?;
     if !missing.is_empty() {
@@ -206,11 +206,11 @@ pub async fn export_chat(
         let state = app.state::<AppState>();
         let store = state.store.as_ref();
         let name = store.display_name(&chat);
-        let messages = ferrozap_export::load_all_messages(store, &chat).map_err(err)?;
+        let messages = emberzap_export::load_all_messages(store, &chat).map_err(err)?;
         let target =
-            ferrozap_export::target_path(Path::new(path.trim()), &name, format, include_media);
-        let zone = ferrozap_export::Zone::Local;
-        let request = ferrozap_export::Request {
+            emberzap_export::target_path(Path::new(path.trim()), &name, format, include_media);
+        let zone = emberzap_export::Zone::Local;
+        let request = emberzap_export::Request {
             store,
             jid: &chat,
             name: &name,
@@ -220,7 +220,7 @@ pub async fn export_chat(
             format,
             with_media: include_media,
         };
-        ferrozap_export::write(&request, &target)
+        emberzap_export::write(&request, &target)
             .map_err(|e| format!("Não deu para exportar a conversa: {e:#}"))?;
         // O usuário escolheu o lugar: libera o arquivo para "Mostrar na pasta".
         let _ = state.assets.url_for_sent(&app, &target);
@@ -405,6 +405,50 @@ pub async fn list_group_members(app: AppHandle) -> Res<Vec<dto::GroupMembers>> {
     .await
 }
 
+/// Participantes de um grupo para a lista de menções ("@tiag"): nome salvo nos contatos, nome
+/// de perfil e número, para a busca casar com qualquer um; contatos salvos primeiro.
+#[tauri::command]
+pub async fn group_participants(app: AppHandle, chat: String) -> Res<Vec<dto::Participant>> {
+    let groups = ask(&app, MEMBERS_TIMEOUT, |reply| ChatMenuCommand::GroupMembers {
+        chat: Some(chat),
+        reply,
+    })
+    .await?;
+    blocking(move || {
+        let state = app.state::<AppState>();
+        let contacts = state.store.list_contacts().map_err(err)?;
+        let push_names: std::collections::HashMap<String, String> = contacts
+            .iter()
+            .filter_map(|c| Some((c.jid.clone(), c.push_name.clone()?)))
+            .collect();
+        let mut resolver = Resolver::with_contacts(&app, &state, contacts);
+        let mut out: Vec<dto::Participant> = groups
+            .into_iter()
+            .flat_map(|(_, members)| members)
+            .map(|jid| {
+                let (name, saved) = resolver.sender_label(&jid, false, None);
+                let push_name = push_names
+                    .get(&jid)
+                    .filter(|p| !p.trim().is_empty() && **p != name)
+                    .cloned();
+                dto::Participant {
+                    jid,
+                    name,
+                    push_name,
+                    saved,
+                }
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            let rank = |p: &dto::Participant| (!p.saved || p.name.starts_with('+')) as u8;
+            rank(a).cmp(&rank(b)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        out.dedup_by(|a, b| a.jid == b.jid);
+        Ok(out)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn list_starred(app: AppHandle, chat: Option<String>) -> Res<Vec<Message>> {
     blocking(move || {
@@ -509,7 +553,7 @@ mod tests {
 
     #[test]
     fn forward_follows_whatsapp_limits() {
-        let store = ferrozap_store::SqliteChatStore::open_in_memory().unwrap();
+        let store = emberzap_store::SqliteChatStore::open_in_memory().unwrap();
         let chats = |n: usize| {
             (0..n)
                 .map(|i| format!("{i}@s.whatsapp.net"))
@@ -528,7 +572,7 @@ mod tests {
 
     #[test]
     fn cache_reads_marks_and_user_lists() {
-        let store = ferrozap_store::SqliteChatStore::open_in_memory().unwrap();
+        let store = emberzap_store::SqliteChatStore::open_in_memory().unwrap();
         store.set_message_starred(&key("s"), true).unwrap();
         store.set_message_forwarded(&key("f"), Some(1)).unwrap();
         let list = |id: &str, list_type| core::ChatListRecord {

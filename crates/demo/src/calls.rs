@@ -1,5 +1,5 @@
 //! Ligações da demonstração: histórico fictício e uma ligação simulada, com a mesma máquina
-//! de estados do backend real (`ferrozap_core::ActiveCall`), sem áudio.
+//! de estados do backend real (`emberzap_core::ActiveCall`), sem áudio.
 //!
 //! - Ao sincronizar, o histórico ganha ligações de exemplo (perdidas seguidas, atendidas,
 //!   recusadas, de vídeo, atendida em outro aparelho).
@@ -8,7 +8,7 @@
 
 use std::time::Duration;
 
-use ferrozap_core::{
+use emberzap_core::{
     ActiveCall, CallCommand, CallDirection, CallOutcome, CallRecord, CallState, ChatKind, EndCause,
     Event,
 };

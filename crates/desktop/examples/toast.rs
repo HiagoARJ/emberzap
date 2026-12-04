@@ -1,30 +1,30 @@
 //! Dispara notificações de teste.
 //!
-//! `cargo run -p ferrozap-desktop --example toast [-- --burst]`
+//! `cargo run -p emberzap-desktop --example toast [-- --burst]`
 //! Com `--burst`, manda 3 mensagens seguidas da mesma conversa: a primeira aparece
 //! na hora e só a última aparece ~3 s depois, substituindo a anterior.
 
 use std::time::Duration;
 
-use ferrozap_core::Notification;
+use emberzap_core::Notification;
 
 fn main() -> anyhow::Result<()> {
     init_stderr_logger();
     let burst = std::env::args().any(|a| a == "--burst");
 
-    println!("data_dir = {}", ferrozap_desktop::data_dir()?.display());
+    println!("data_dir = {}", emberzap_desktop::data_dir()?.display());
     println!(
         "AUMID    = {}",
-        ferrozap_desktop::app_user_model_id("ferrozap")
+        emberzap_desktop::app_user_model_id("emberzap")
     );
 
-    let notify = ferrozap_desktop::notifier("ferrozap");
+    let notify = emberzap_desktop::notifier("emberzap");
     let count = if burst { 3 } else { 1 };
     for i in 1..=count {
         notify(Notification {
             chat: "5511999999999@s.whatsapp.net".into(),
             title: "Maria Silva".into(),
-            body: format!("Mensagem de teste {i} do ferrozap & <cia> ✓"),
+            body: format!("Mensagem de teste {i} do EmberZap & <cia> ✓"),
         });
         println!("enfileirada a notificação {i}");
     }

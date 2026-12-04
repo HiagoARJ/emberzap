@@ -18,7 +18,7 @@ use egui::{
     Align, Align2, Color32, CornerRadius, FontFamily, FontId, Frame, Id, Margin, Modal, Panel,
     RichText, ScrollArea, Sense, Stroke, Ui, Vec2, pos2, vec2,
 };
-use ferrozap_core::{
+use emberzap_core::{
     Chat, ChatActivity, ChatKind, CommandSender, Event, Jid, Message, MessageContent, MessageKey,
     jid_user,
 };
@@ -195,7 +195,7 @@ impl ConversationView {
         };
         open.load_latest(env);
         if chat.kind == ChatKind::Direct {
-            env.send(ferrozap_core::Command::SubscribePresence {
+            env.send(emberzap_core::Command::SubscribePresence {
                 jid: chat.jid.clone(),
             });
         }
@@ -275,7 +275,7 @@ impl ConversationView {
         };
         open.expire(ui.ctx());
 
-        Panel::top("ferrozap-conversation-header")
+        Panel::top("emberzap-conversation-header")
             .frame(
                 Frame::new()
                     .fill(theme.surface)
@@ -287,7 +287,7 @@ impl ConversationView {
         let jid = open.chat.jid.clone();
         let title = open.title.clone();
         let mut sent = false;
-        Panel::bottom("ferrozap-conversation-composer")
+        Panel::bottom("emberzap-conversation-composer")
             .frame(
                 Frame::new()
                     .fill(theme.surface)
@@ -344,7 +344,7 @@ impl ConversationView {
                     }
                 }
                 Action::React { key, emoji } => {
-                    env.send(ferrozap_core::Command::React { key, emoji })
+                    env.send(emberzap_core::Command::React { key, emoji })
                 }
                 Action::Copy(text) => ctx.copy_text(text),
                 Action::Edit(id) => {
@@ -357,7 +357,7 @@ impl ConversationView {
                 Action::AskRevoke(key) => self.confirm_revoke = Some(key),
                 Action::Download(key) => {
                     open.downloading.insert(key.id.clone(), Instant::now());
-                    env.send(ferrozap_core::Command::DownloadMedia { key });
+                    env.send(emberzap_core::Command::DownloadMedia { key });
                 }
                 Action::View(path) => self.viewer = Some(path),
                 Action::OpenFile(path) => media::open_external(path),
@@ -376,7 +376,7 @@ impl ConversationView {
         let key = format!("view:{}", path.display());
         let mut open_external = false;
         let mut close = false;
-        let response = Modal::new(Id::unique("ferrozap-image-viewer"))
+        let response = Modal::new(Id::unique("emberzap-image-viewer"))
             .frame(Frame::NONE)
             .backdrop_color(Color32::from_black_alpha(235))
             .show(&ctx, |ui| {
@@ -433,7 +433,7 @@ impl ConversationView {
         let theme = &env.theme;
         let mut confirm = false;
         let mut cancel = false;
-        let response = Modal::new(Id::unique("ferrozap-confirm-revoke"))
+        let response = Modal::new(Id::unique("emberzap-confirm-revoke"))
             .frame(
                 Frame::popup(ui.style())
                     .fill(theme.surface)
@@ -466,7 +466,7 @@ impl ConversationView {
                 });
             });
         if confirm {
-            env.send(ferrozap_core::Command::Revoke { key });
+            env.send(emberzap_core::Command::Revoke { key });
         }
         if confirm || cancel || response.should_close() {
             self.confirm_revoke = None;
@@ -851,7 +851,7 @@ fn placeholder(ui: &mut Ui, theme: &Theme) {
     ui.painter().text(
         center - vec2(0.0, 14.0),
         Align2::CENTER_CENTER,
-        "ferrozap",
+        "emberzap",
         FontId::new(30.0, bold_family(ui.ctx())),
         theme.text,
     );
@@ -915,7 +915,7 @@ fn messages_area(
     }
 
     let mut area = ScrollArea::vertical()
-        .id_salt(("ferrozap-messages", &open.chat.jid))
+        .id_salt(("emberzap-messages", &open.chat.jid))
         .auto_shrink([false, false])
         .stick_to_bottom(true)
         .content_margin(Margin {
@@ -1058,7 +1058,7 @@ fn jump_button(ui: &mut Ui, theme: &Theme, open: &mut OpenChat, rect: egui::Rect
     let center = pos2(rect.right() - 36.0, rect.bottom() - 30.0);
     let button = egui::Rect::from_center_size(center, Vec2::splat(42.0));
     let response = ui
-        .interact(button, Id::unique("ferrozap-jump-bottom"), Sense::click())
+        .interact(button, Id::unique("emberzap-jump-bottom"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text("Ir para o fim");
     let painter = ui.painter();

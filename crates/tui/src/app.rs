@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use ferrozap_core::{
+use emberzap_core::{
     ChatActivity, ChatKind, ChatStore, Command, CommandSender, ConnectionState, Event, Jid,
     Message, MessageContent, MessageKey,
 };
@@ -191,7 +191,7 @@ impl App {
 
     fn send(&mut self, command: Command) {
         if !self.commands.send(command) {
-            self.flash_error("o backend encerrou; reinicie o ferrozap-tui");
+            self.flash_error("o backend encerrou; reinicie o emberzap-tui");
         }
     }
 
@@ -1034,7 +1034,7 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use crate::demo::{MemoryStore, seed};
-    use ferrozap_core::CommandReceiver;
+    use emberzap_core::CommandReceiver;
     use ratatui::crossterm::event::KeyEventState;
 
     pub fn key(code: KeyCode) -> KeyEvent {
@@ -1053,7 +1053,7 @@ pub(crate) mod tests {
         let mut app = App::new(Backend {
             store,
             commands,
-            title: "ferrozap (teste)".into(),
+            title: "emberzap (teste)".into(),
         });
         app.handle_event(Event::Connection(ConnectionState::Online));
         (app, rx)

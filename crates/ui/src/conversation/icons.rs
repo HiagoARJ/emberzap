@@ -2,7 +2,7 @@
 
 use egui::epaint::{PathShape, PathStroke};
 use egui::{Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
-use ferrozap_core::MessageStatus;
+use emberzap_core::MessageStatus;
 
 /// Largura reservada para os tiques ao lado da hora.
 pub const STATUS_WIDTH: f32 = 17.0;

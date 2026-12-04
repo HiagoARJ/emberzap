@@ -13,7 +13,7 @@ use egui::{
     Align2, Color32, ColorImage, FontId, Id, Pos2, Rect, Response, Sense, Shape, TextureHandle,
     TextureOptions, Ui, pos2, vec2,
 };
-use ferrozap_core::{ChatKind, Command};
+use emberzap_core::{ChatKind, Command};
 
 use crate::env::Env;
 
@@ -67,7 +67,7 @@ type SharedCache = Arc<Mutex<Cache>>;
 
 fn cache(ctx: &egui::Context) -> SharedCache {
     ctx.data_mut(|data| {
-        data.get_temp_mut_or_default::<SharedCache>(Id::unique("ferrozap-avatar-cache"))
+        data.get_temp_mut_or_default::<SharedCache>(Id::unique("emberzap-avatar-cache"))
             .clone()
     })
 }

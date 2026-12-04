@@ -7,7 +7,7 @@ use std::thread;
 
 use anyhow::{Result, bail};
 use chrono::FixedOffset;
-use ferrozap_core::{
+use emberzap_core::{
     Chat, ChatKind, ChatPatch, ChatStore, Command, CommandSender, ConnectionState, Contact, Event,
     EventSink, Message, MessageContent, MessageKey, MessageStatus,
 };
@@ -231,7 +231,7 @@ impl ChatStore for MemStore {
         if let Some(m) = state.messages.iter_mut().find(|m| m.key == *key) {
             m.reactions.retain(|r| r.sender != sender);
             if let Some(emoji) = emoji {
-                m.reactions.push(ferrozap_core::Reaction {
+                m.reactions.push(emberzap_core::Reaction {
                     sender: sender.to_owned(),
                     emoji: emoji.to_owned(),
                     ts,
@@ -421,5 +421,5 @@ impl Backend for FakeBackend {
 
 #[allow(dead_code)]
 pub fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("ferrozap-cli-test-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("emberzap-cli-test-{}-{name}", std::process::id()))
 }

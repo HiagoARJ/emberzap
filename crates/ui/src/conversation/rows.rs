@@ -1,7 +1,7 @@
 //! Linhas da lista: separadores de dia e mensagens agrupadas por remetente.
 
 use chrono::NaiveDate;
-use ferrozap_core::{Message, MessageContent};
+use emberzap_core::{Message, MessageContent};
 
 use super::labels;
 
@@ -50,7 +50,7 @@ pub fn is_system(message: &Message) -> bool {
 #[cfg(test)]
 mod tests {
     use chrono::{Local, TimeZone};
-    use ferrozap_core::{MessageKey, MessageStatus};
+    use emberzap_core::{MessageKey, MessageStatus};
 
     use super::*;
 

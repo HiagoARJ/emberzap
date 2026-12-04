@@ -1,11 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    Gera o icone do ferrozap (balao de conversa verde #00a884).
+    Gera o icone do emberzap (balao de conversa verde #00a884).
 
 .DESCRIPTION
     Desenha o icone com System.Drawing e grava:
-      crates/app/assets/ferrozap.ico      16, 24, 32, 48 e 256 px
-      crates/app/assets/ferrozap-256.png  a versao grande, para conferir o desenho
+      crates/app/assets/classic.ico      16, 24, 32, 48 e 256 px
+      crates/app/assets/classic-256.png  a versao grande, para conferir o desenho
                                           e usar como icone de janela/README
 
     Os tamanhos menores que 256 vao como DIB de 32 bits (BGRA + mascara AND),
@@ -122,7 +122,7 @@ foreach ($size in $sizes) {
     $bmp = New-IconBitmap $size
     if ($size -eq 256) {
         $bytes = Get-PngBytes $bmp
-        [System.IO.File]::WriteAllBytes((Join-Path $OutDir 'ferrozap-256.png'), $bytes)
+        [System.IO.File]::WriteAllBytes((Join-Path $OutDir 'classic-256.png'), $bytes)
     } else {
         $bytes = Get-DibBytes $bmp
     }
@@ -145,7 +145,7 @@ foreach ($img in $images) {
 }
 foreach ($img in $images) { $w.Write([byte[]]$img.Bytes) }
 $w.Flush()
-$icoPath = Join-Path $OutDir 'ferrozap.ico'
+$icoPath = Join-Path $OutDir 'classic.ico'
 [System.IO.File]::WriteAllBytes($icoPath, $ms.ToArray())
 
 Write-Host "gerado $icoPath ($($ms.Length) bytes; tamanhos $($sizes -join ', '))"

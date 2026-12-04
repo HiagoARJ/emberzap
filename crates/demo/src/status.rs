@@ -4,8 +4,8 @@
 
 use std::path::PathBuf;
 
-use ferrozap_core::status::MAX_STATUS_TEXT;
-use ferrozap_core::{
+use emberzap_core::status::MAX_STATUS_TEXT;
+use emberzap_core::{
     Event, Media, MediaKind, MessageContent, MessageKey, Quoted, Reply, STATUS_BROADCAST,
     StatusCommand, StatusContent, StatusItem,
 };
@@ -383,8 +383,8 @@ mod tests {
     use std::collections::HashSet;
     use std::sync::Arc;
 
-    use ferrozap_core::status::build_feed;
-    use ferrozap_core::{ChatStore, EventSink, STATUS_TTL_SECS};
+    use emberzap_core::status::build_feed;
+    use emberzap_core::{ChatStore, EventSink, STATUS_TTL_SECS};
 
     use super::*;
 
@@ -392,9 +392,9 @@ mod tests {
     fn seeded_statuses_build_a_feed() {
         assert!(SEEDS.iter().all(|seed| seed.ago < STATUS_TTL_SECS));
         let store: Arc<dyn ChatStore> =
-            Arc::new(ferrozap_store::SqliteChatStore::open_in_memory().unwrap());
+            Arc::new(emberzap_store::SqliteChatStore::open_in_memory().unwrap());
         let sink: EventSink = Arc::new(|_| {});
-        let dir = std::env::temp_dir().join(format!("ferrozap-demo-status-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-demo-status-{}", std::process::id()));
         let mut demo = Demo::new(store.clone(), sink, dir.clone());
         demo.seed_statuses();
         demo.seed_statuses();

@@ -98,7 +98,7 @@ impl CallAudio {
             ready: ready_tx,
         };
         thread::Builder::new()
-            .name("ferrozap-call-audio".into())
+            .name("emberzap-call-audio".into())
             .spawn(move || audio_main(&worker, devices, channels, on_frame))
             .context("criando a thread de áudio da ligação")?;
         match ready_rx.recv() {

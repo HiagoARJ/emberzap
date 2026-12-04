@@ -1,7 +1,7 @@
 //! Histórico de ligações (tabela `calls`).
 
 use anyhow::Result;
-use ferrozap_core::{CallDirection, CallOutcome, CallRecord};
+use emberzap_core::{CallDirection, CallOutcome, CallRecord};
 use rusqlite::types::Type;
 use rusqlite::{Connection, Row, params};
 
@@ -100,7 +100,7 @@ pub(crate) fn clear(conn: &Connection) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ferrozap_core::ChatStore;
+    use emberzap_core::ChatStore;
 
     use super::*;
     use crate::SqliteChatStore;

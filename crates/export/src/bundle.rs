@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Timelike};
-use ferrozap_core::{ChatStore, MediaKind, Message, MessageContent, MessageKey};
+use emberzap_core::{ChatStore, MediaKind, Message, MessageContent, MessageKey};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -318,8 +318,8 @@ mod tests {
 
     use super::*;
     use crate::testkit::{brt, message, temp_path, text_message};
-    use ferrozap_core::Media;
-    use ferrozap_store::SqliteChatStore;
+    use emberzap_core::Media;
+    use emberzap_store::SqliteChatStore;
 
     const ANA: &str = "5511977776666@s.whatsapp.net";
     const T0: i64 = 1_795_038_780;

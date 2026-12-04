@@ -10,7 +10,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, bail};
-use ferrozap_core::{
+use emberzap_core::{
     ChatStore, Command, CommandSender, ConnectionState, Event, EventSink, Jid, Message,
     MessageContent, MessageKey, MessageStatus,
 };
@@ -172,10 +172,10 @@ impl Session {
             match state {
                 ConnectionState::Online => return Ok(Flow::Done(())),
                 ConnectionState::WaitingForQr { .. } | ConnectionState::PairingCode { .. } => {
-                    bail!("este computador não está pareado; rode `ferrozap-cli pair` primeiro")
+                    bail!("este computador não está pareado; rode `emberzap-cli pair` primeiro")
                 }
                 ConnectionState::LoggedOut => bail!(
-                    "a sessão foi encerrada pelo telefone; rode `ferrozap-cli pair` para parear de novo"
+                    "a sessão foi encerrada pelo telefone; rode `emberzap-cli pair` para parear de novo"
                 ),
                 ConnectionState::Connecting => session.progress("Conectando…"),
                 ConnectionState::Syncing => session.progress("Sincronizando…"),
@@ -490,7 +490,7 @@ pub fn listen(
             }
             Event::Connection(
                 ConnectionState::WaitingForQr { .. } | ConnectionState::PairingCode { .. },
-            ) => bail!("este computador não está pareado; rode `ferrozap-cli pair` primeiro"),
+            ) => bail!("este computador não está pareado; rode `emberzap-cli pair` primeiro"),
             Event::Connection(ConnectionState::Offline { reason }) => {
                 session.progress(&format!("Desconectado ({reason}); tentando de novo…"))
             }

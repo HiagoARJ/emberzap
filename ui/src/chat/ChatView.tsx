@@ -32,7 +32,7 @@ function useBackendEvents() {
     const keep = (p: Promise<() => void>) =>
       p.then(
         (off) => (alive ? offs.push(off) : off()),
-        (e) => console.warn("ferrozap: não deu para ouvir eventos", e),
+        (e) => console.warn("emberzap: não deu para ouvir eventos", e),
       );
     void keep(backend.onBackendEvent((e) => handleBackendEvent(e)));
     void keep(backend.onAudioEvent((e) => handleAudioEvent(e)));

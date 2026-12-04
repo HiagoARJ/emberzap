@@ -17,7 +17,7 @@ export default mergeConfig(
     root: here("../.."),
     base: "./",
     build: {
-      outDir: process.env.LAB_OUT ?? join(tmpdir(), "ferrozap-media-lab"),
+      outDir: process.env.LAB_OUT ?? join(tmpdir(), "emberzap-media-lab"),
       emptyOutDir: true,
       rollupOptions: { input: { lab: here("./lab.html") } },
     },

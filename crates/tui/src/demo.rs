@@ -8,7 +8,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
-use ferrozap_core::{
+use emberzap_core::{
     Chat, ChatActivity, ChatKind, ChatPatch, ChatStore, Command, CommandReceiver, CommandSender,
     ConnectionState, Contact, Event, EventSink, Media, MediaKind, Message, MessageContent,
     MessageKey, MessageStatus, Quoted, Reaction,
@@ -377,7 +377,7 @@ pub fn seed(store: &dyn ChatStore, now: i64) -> Result<()> {
     store.patch_chat(
         TRABALHO,
         &ChatPatch {
-            name: Some("Equipe ferrozap".into()),
+            name: Some("Equipe emberzap".into()),
             ..ChatPatch::default()
         },
     )?;
@@ -556,7 +556,7 @@ pub fn spawn(sink: EventSink, pairing: bool) -> Result<(Arc<dyn ChatStore>, Comm
                 300,
                 ConnectionState::WaitingForQr {
                     code:
-                        "2@ferrozap-demo,QmFzZTY0RmFrZVB1YmxpY0tleQ==,U2Vjb25kRmFrZUtleQ==,ZGV2aWNl"
+                        "2@emberzap-demo,QmFzZTY0RmFrZVB1YmxpY0tleQ==,U2Vjb25kRmFrZUtleQ==,ZGV2aWNl"
                             .into(),
                     expires_in_secs: 60,
                 },

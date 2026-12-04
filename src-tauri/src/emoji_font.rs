@@ -315,7 +315,7 @@ mod tests {
         assert_eq!(&cbdt[base..base + 6], &[0xBB; 6]);
     }
 
-    /// Manual: `FZ_FONT_IN=… FZ_FONT_OUT=… cargo test -p ferrozap-app shrink_real_font -- --ignored`.
+    /// Manual: `FZ_FONT_IN=… FZ_FONT_OUT=… cargo test -p emberzap-app shrink_real_font -- --ignored`.
     #[test]
     #[ignore = "usa um arquivo de fonte real do disco"]
     fn shrink_real_font() {

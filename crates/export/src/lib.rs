@@ -17,7 +17,7 @@ mod testkit {
     use std::path::PathBuf;
 
     use chrono::FixedOffset;
-    use ferrozap_core::{Contact, Message, MessageContent, MessageKey, MessageStatus};
+    use emberzap_core::{Contact, Message, MessageContent, MessageKey, MessageStatus};
 
     use crate::Zone;
 
@@ -72,7 +72,7 @@ mod testkit {
 
     pub fn temp_path(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
-            "ferrozap-export-test-{}-{name}",
+            "emberzap-export-test-{}-{name}",
             std::process::id()
         ))
     }

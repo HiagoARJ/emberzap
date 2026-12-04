@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use ferrozap_core::{
+use emberzap_core::{
     ChatKind, ChatOverview, ChatPatch, ChatStore, Contact, GalleryQuery, GallerySort, GalleryTab,
     Media, MediaKind, Message, MessageContent, MessageKey, MessageStatus, Quoted, Reaction,
 };
@@ -77,7 +77,7 @@ impl TempDir {
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "ferrozap-store-test-{}-{nanos}",
+            "emberzap-store-test-{}-{nanos}",
             std::process::id()
         ));
         Self(path)
@@ -1330,10 +1330,10 @@ impl ChatStore for Plain {
     fn patch_chat(&self, jid: &str, patch: &ChatPatch) -> anyhow::Result<()> {
         self.0.patch_chat(jid, patch)
     }
-    fn get_chat(&self, jid: &str) -> anyhow::Result<Option<ferrozap_core::Chat>> {
+    fn get_chat(&self, jid: &str) -> anyhow::Result<Option<emberzap_core::Chat>> {
         self.0.get_chat(jid)
     }
-    fn list_chats(&self) -> anyhow::Result<Vec<ferrozap_core::Chat>> {
+    fn list_chats(&self) -> anyhow::Result<Vec<emberzap_core::Chat>> {
         self.0.list_chats()
     }
     fn add_unread(&self, jid: &str, count: u32) -> anyhow::Result<()> {
@@ -1776,7 +1776,7 @@ fn upgrade_media_swaps_the_file_and_keeps_caption() {
 fn link_previews_round_trip_and_keep_the_downloaded_image() {
     let store = store();
     let k = key(DIRECT, "l1", false);
-    let mut p = ferrozap_core::LinkPreview {
+    let mut p = emberzap_core::LinkPreview {
         url: "https://go.promozone.ai/x".into(),
         title: Some("3 camisas".into()),
         description: Some("Toque para ver".into()),

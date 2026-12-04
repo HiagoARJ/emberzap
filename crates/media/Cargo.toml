@@ -1,12 +1,12 @@
 [package]
-name = "ferrozap-media"
+name = "emberzap-media"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 anyhow = "1.0.104"
-ferrozap-core = { version = "0.1.0", path = "../core" }
+emberzap-core = { version = "0.1.0", path = "../core" }
 log = "0.4.35"
 # E/S de áudio (WASAPI no Windows, sem toolchain extra).
 cpal = "0.18.2"

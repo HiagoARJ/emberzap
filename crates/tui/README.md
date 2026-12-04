@@ -1,23 +1,23 @@
-# ferrozap-tui
+# emberzap-tui
 
-Cliente de terminal (ratatui + crossterm) do ferrozap, alternativa leve à interface gráfica.
+Cliente de terminal (ratatui + crossterm) do EmberZap, alternativa leve à interface gráfica.
 
 ```
-cargo run -p ferrozap-tui                # sessão real
-cargo run -p ferrozap-tui -- --demo      # conversas falsas, sem rede, nada em disco
-cargo run -p ferrozap-tui -- --demo --pair   # demonstração começando pela tela de pareamento
-cargo run -p ferrozap-tui --no-default-features -- --demo   # sem compilar store/wa/desktop
+cargo run -p emberzap-tui                # sessão real
+cargo run -p emberzap-tui -- --demo      # conversas falsas, sem rede, nada em disco
+cargo run -p emberzap-tui -- --demo --pair   # demonstração começando pela tela de pareamento
+cargo run -p emberzap-tui --no-default-features -- --demo   # sem compilar store/wa/desktop
 ```
 
 ## Sessão compartilhada com o app gráfico
 
-Sem `--demo`, a TUI usa **o mesmo diretório de dados** do ferrozap gráfico
-(`%LOCALAPPDATA%\ferrozap`): o banco `chats.db` e a sessão do WhatsApp. Assim não é
+Sem `--demo`, a TUI usa **o mesmo diretório de dados** do EmberZap gráfico
+(`%LOCALAPPDATA%\emberzap`): o banco `chats.db` e a sessão do WhatsApp. Assim não é
 preciso parear de novo, mas **os dois não podem rodar ao mesmo tempo**: duas conexões
 com a mesma identidade de dispositivo derrubam uma à outra e as duas escreveriam no
 mesmo banco. Feche um antes de abrir o outro.
 
-Os logs vão para `%LOCALAPPDATA%\ferrozap\tui.log` (nível em `FERROZAP_LOG`, padrão
+Os logs vão para `%LOCALAPPDATA%\emberzap\tui.log` (nível em `EMBERZAP_LOG`, padrão
 `info`), porque qualquer coisa no terminal estragaria a tela.
 
 ## Atalhos
@@ -40,7 +40,7 @@ Na tela de pareamento, `p` troca o QR pelo pareamento com número de telefone.
 
 ## Estrutura
 
-- `app.rs`: estado e reação a teclas/eventos; só depende de `ferrozap-core`.
+- `app.rs`: estado e reação a teclas/eventos; só depende de `emberzap-core`.
 - `ui.rs`: desenho; testado com o `TestBackend` do ratatui.
 - `demo.rs`: `ChatStore` em memória e backend falso (eco com Pending→Sent→Delivered→Read).
-- `wiring.rs`: montagem com `ferrozap-store`, `ferrozap-wa` e `ferrozap-desktop`, atrás da feature `full` (padrão).
+- `wiring.rs`: montagem com `emberzap-store`, `emberzap-wa` e `emberzap-desktop`, atrás da feature `full` (padrão).

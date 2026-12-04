@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, Weak};
 
 use anyhow::{Context, Result, anyhow, bail};
-use ferrozap_core::{
+use emberzap_core::{
     CHANNEL_SEARCH_UNAVAILABLE, ChannelCommand, ChannelInfo, ChannelRole, ChatKind, ChatPatch,
     Contact, Event, LinkPreview, Message, MessageKey, MessageStatus, Reply,
 };
@@ -929,7 +929,7 @@ mod tests {
         assert_eq!(message.timestamp, 1_700_000_000);
         assert_eq!(
             message.content,
-            ferrozap_core::MessageContent::Text("novidade".into())
+            emberzap_core::MessageContent::Text("novidade".into())
         );
 
         let no_id = NewsletterMessage {

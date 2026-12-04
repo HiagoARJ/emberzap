@@ -11,7 +11,7 @@ use egui::{
     Color32, CornerRadius, CursorIcon, FontFamily, FontId, Galley, Id, Popup, Pos2, Rect, Response,
     Sense, Stroke, Ui, Vec2, pos2, vec2,
 };
-use ferrozap_core::{ChatKind, Media, MediaKind, MessageContent, MessageStatus};
+use emberzap_core::{ChatKind, Media, MediaKind, MessageContent, MessageStatus};
 
 use super::format::Span;
 use super::icons;
@@ -998,7 +998,7 @@ fn reactions_pill(ui: &mut Ui, cx: &mut Cx, item: &Item, bubble: Rect) {
                         cx.names
                             .get(jid)
                             .cloned()
-                            .unwrap_or_else(|| format!("+{}", ferrozap_core::jid_user(jid)))
+                            .unwrap_or_else(|| format!("+{}", emberzap_core::jid_user(jid)))
                     }
                 })
                 .collect();

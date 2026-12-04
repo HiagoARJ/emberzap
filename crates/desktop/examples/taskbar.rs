@@ -1,6 +1,6 @@
 //! Aplica o selo de não lidas e o piscar a uma janela existente.
 //!
-//! `cargo run -p ferrozap-desktop --example taskbar -- <hwnd> <não-lidas> [flash]`
+//! `cargo run -p emberzap-desktop --example taskbar -- <hwnd> <não-lidas> [flash]`
 
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args().skip(1);
@@ -26,9 +26,9 @@ fn main() -> anyhow::Result<()> {
         log::set_max_level(log::LevelFilter::Debug);
     }
 
-    ferrozap_desktop::set_taskbar_badge(hwnd, unread);
+    emberzap_desktop::set_taskbar_badge(hwnd, unread);
     if flash {
-        ferrozap_desktop::flash_taskbar(hwnd, true);
+        emberzap_desktop::flash_taskbar(hwnd, true);
     }
     println!("ok: hwnd={hwnd} unread={unread} flash={flash}");
     Ok(())

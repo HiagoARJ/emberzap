@@ -2,7 +2,7 @@
 //! (CDN do WhatsApp ou arquivo baixado) e avisa com `MessagesChanged` quando gravar. Quem
 //! chama não espera; dedupe, concorrência e cache de falhas ficam no backend.
 
-use ferrozap_core::{Command, MediaCommand, MediaKind, Message, MessageContent, MessageKey};
+use emberzap_core::{Command, MediaCommand, MediaKind, Message, MessageContent, MessageKey};
 
 use crate::state::AppState;
 
@@ -63,7 +63,7 @@ pub fn request_missing(state: &AppState, messages: &[Message]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferrozap_core::{Media, MessageStatus};
+    use emberzap_core::{Media, MessageStatus};
 
     fn message(id: &str, kind: MediaKind, thumbnail: Option<Vec<u8>>) -> Message {
         Message {

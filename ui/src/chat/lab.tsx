@@ -150,6 +150,17 @@ if (seed) {
       if (q.get("info") === "end") setTimeout(() => document.querySelector(".fz-info-scroll")?.scrollTo({ top: 1e5 }), 400);
     }
     if (q.get("search")) setSearchOpen(true);
+    // `type=@tiag`: digita no campo como um usuário (mostra a lista de menções no grupo).
+    const typed = q.get("type");
+    if (typed) {
+      const el = document.querySelector<HTMLTextAreaElement>(".fz-input textarea");
+      if (el) {
+        el.focus();
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, typed);
+        el.setSelectionRange(typed.length, typed.length);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
     // `chatmenu=1`: abre o menu ⋮ do cabeçalho (clique de DOM no próprio botão); `chatmenu=<texto>`
     // escolhe também o item com esse texto (ex.: "Exportar", "Denunciar", "Silenciar").
     const chatmenu = q.get("chatmenu");

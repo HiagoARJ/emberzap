@@ -3,7 +3,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use chrono::{DateTime, FixedOffset, Local, TimeZone, Utc};
-use ferrozap_core::{Chat, ChatKind, ChatStore, MediaKind, Message, MessageContent, MessageStatus};
+use emberzap_core::{Chat, ChatKind, ChatStore, MediaKind, Message, MessageContent, MessageStatus};
 use serde::Serialize;
 
 /// Fuso usado para exibir horários; fixo nos testes para a saída ser estável.

@@ -1,11 +1,11 @@
-//! `EventSink` do backend: converte `ferrozap_core::Event` em `BackendEvent` e emite
+//! `EventSink` do backend: converte `emberzap_core::Event` em `BackendEvent` e emite
 //! `wa://event`; guarda conexão e conta para `get_connection`/`get_account`; repassa o que
 //! interessa às notificações.
 
 use std::sync::Arc;
 use std::sync::mpsc;
 
-use ferrozap_core::{ConnectionState, Event, EventSink};
+use emberzap_core::{ConnectionState, Event, EventSink};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::convert;
@@ -125,7 +125,7 @@ fn handle(app: &AppHandle, watcher: &Watcher, event: Event) {
                 let app = app.clone();
                 // O sink roda nas threads do backend; gravar no SQLite fica fora delas.
                 let _ = std::thread::Builder::new()
-                    .name("ferrozap-security".into())
+                    .name("emberzap-security".into())
                     .spawn(move || security_notice(&app, &jid));
             }
             return;
@@ -146,19 +146,19 @@ fn security_notice(app: &AppHandle, jid: &str) {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
     let name = state.store.display_name(jid);
-    let message = ferrozap_core::Message {
-        key: ferrozap_core::MessageKey {
+    let message = emberzap_core::Message {
+        key: emberzap_core::MessageKey {
             chat: jid.to_owned(),
-            id: format!("ferrozap-security-{now}"),
+            id: format!("emberzap-security-{now}"),
             from_me: false,
         },
         sender: jid.to_owned(),
         sender_name: None,
         timestamp: now,
-        content: ferrozap_core::MessageContent::System(format!(
+        content: emberzap_core::MessageContent::System(format!(
             "O código de segurança de {name} mudou."
         )),
-        status: ferrozap_core::MessageStatus::Delivered,
+        status: emberzap_core::MessageStatus::Delivered,
         quoted: None,
         reactions: Vec::new(),
         edited: false,

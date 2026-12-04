@@ -1,4 +1,4 @@
-//! "Iniciar o ferrozap ao entrar no Windows": valor `ferrozap` em
+//! "Iniciar o EmberZap ao entrar no Windows": valor `EmberZap` em
 //! `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` com o caminho do executável e
 //! `--minimized` (abre direto na bandeja). HKCU não pede elevação e vale só para o usuário.
 
@@ -19,9 +19,13 @@ mod imp {
     use windows::core::{HSTRING, w};
 
     const RUN_KEY: windows::core::PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
-    const VALUE: windows::core::PCWSTR = w!("ferrozap");
+    const VALUE: windows::core::PCWSTR = w!("EmberZap");
+    /// Entrada do nome antigo do projeto: apagada sempre, senão o app abriria duas vezes.
+    const LEGACY_VALUE: windows::core::PCWSTR = w!("ferrozap");
 
     pub fn set(enabled: bool) -> Result<(), String> {
+        // SAFETY: só ponteiros para literais estáticos. Ausente não é erro.
+        let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, LEGACY_VALUE) };
         if enabled {
             let exe = std::env::current_exe()
                 .map_err(|e| format!("Não deu para achar o executável: {e}"))?;
@@ -70,7 +74,7 @@ mod imp {
 /// Cria ou remove a entrada. Remover uma que não existe não é erro. Só a conta principal
 /// mexe na entrada: ela abre as contas extras ao iniciar (`accounts.rs`).
 pub fn set(enabled: bool) -> Result<(), String> {
-    if ferrozap_desktop::profile().is_some() {
+    if emberzap_desktop::profile().is_some() {
         return Ok(());
     }
     imp::set(enabled)
@@ -84,9 +88,9 @@ mod tests {
     fn command_line_quotes_path_and_starts_minimized() {
         assert_eq!(
             command_line(std::path::Path::new(
-                r"C:\Program Files\ferrozap\ferrozap.exe"
+                r"C:\Program Files\emberzap\emberzap.exe"
             )),
-            r#""C:\Program Files\ferrozap\ferrozap.exe" --minimized"#
+            r#""C:\Program Files\emberzap\emberzap.exe" --minimized"#
         );
     }
 }

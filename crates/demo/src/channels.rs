@@ -1,7 +1,7 @@
 //! Canais da demonstração: um diretório fictício em memória (busca, recomendados, link de
 //! convite), seguir/deixar de seguir (a conversa do canal aparece/some da lista) e criar.
 
-use ferrozap_core::{
+use emberzap_core::{
     CHANNEL_SEARCH_UNAVAILABLE, ChannelCommand, ChannelInfo, ChannelRole, ChatKind, ChatPatch,
     Contact, Event, Message, MessageContent, MessageKey, MessageStatus,
 };
@@ -379,17 +379,17 @@ impl Demo {
 mod tests {
     use std::sync::Arc;
 
-    use ferrozap_core::{ChatStore, EventSink, Reply, parse_channel_link};
+    use emberzap_core::{ChatStore, EventSink, Reply, parse_channel_link};
 
     use super::*;
 
     #[test]
     fn follow_link_and_create() {
         let store: Arc<dyn ChatStore> =
-            Arc::new(ferrozap_store::SqliteChatStore::open_in_memory().unwrap());
+            Arc::new(emberzap_store::SqliteChatStore::open_in_memory().unwrap());
         let sink: EventSink = Arc::new(|_| {});
         let dir =
-            std::env::temp_dir().join(format!("ferrozap-demo-channels-{}", std::process::id()));
+            std::env::temp_dir().join(format!("emberzap-demo-channels-{}", std::process::id()));
         let mut demo = Demo::new(store.clone(), sink, dir.clone());
 
         let (reply, mut rx) = Reply::channel();

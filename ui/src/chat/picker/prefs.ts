@@ -4,9 +4,9 @@
 import { removeTones, toneOf, type Tone } from "./emoji";
 
 /** Mesma chave do seletor antigo, para não perder os recentes de quem já usava. */
-export const RECENT_KEY = "ferrozap.recentEmoji";
-export const TONES_KEY = "ferrozap.emojiTones";
-export const TAB_KEY = "ferrozap.picker.tab";
+export const RECENT_KEY = "emberzap.recentEmoji";
+export const TONES_KEY = "emberzap.emojiTones";
+export const TAB_KEY = "emberzap.picker.tab";
 export const RECENT_MAX = 36;
 
 type Store = Pick<Storage, "getItem" | "setItem">;

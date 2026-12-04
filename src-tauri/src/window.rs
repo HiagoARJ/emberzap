@@ -222,7 +222,7 @@ pub fn set_taskbar_badge(app: &AppHandle, count: u32) {
             return;
         };
         // Chamada COM (ITaskbarList3): na thread principal, que já está em STA.
-        let _ = app.run_on_main_thread(move || ferrozap_desktop::set_taskbar_badge(hwnd, count));
+        let _ = app.run_on_main_thread(move || emberzap_desktop::set_taskbar_badge(hwnd, count));
     }
     #[cfg(not(windows))]
     {

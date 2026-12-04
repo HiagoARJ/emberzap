@@ -1,13 +1,13 @@
 [package]
-name = "ferrozap-wa"
+name = "emberzap-wa"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 anyhow = "1.0.104"
-ferrozap-core = { version = "0.1.0", path = "../core" }
+emberzap-core = { version = "0.1.0", path = "../core" }
 # Duração e forma de onda da mensagem de voz enviada (`probe`).
-ferrozap-media = { version = "0.1.0", path = "../media" }
+emberzap-media = { version = "0.1.0", path = "../media" }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 log = "0.4.35"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }

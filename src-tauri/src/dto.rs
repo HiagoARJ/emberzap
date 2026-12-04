@@ -157,6 +157,19 @@ pub struct GroupMembers {
     pub names: Vec<String>,
 }
 
+/// Participante de grupo para a lista de menções.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Participant {
+    pub jid: Jid,
+    /// Nome dos contatos (se salvo), senão o de perfil, senão o número.
+    pub name: String,
+    /// Nome de perfil, quando difere de `name` (a busca também casa com ele).
+    pub push_name: Option<String>,
+    /// `name` veio dos contatos salvos.
+    pub saved: bool,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MessageStatus {

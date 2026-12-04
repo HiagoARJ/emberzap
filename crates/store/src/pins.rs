@@ -3,7 +3,7 @@
 //! mensagem de protocolo e pode vir antes da mensagem fixada (histórico).
 
 use anyhow::Result;
-use ferrozap_core::MessageKey;
+use emberzap_core::MessageKey;
 use rusqlite::{Connection, params};
 
 pub(crate) const MIGRATION: &str = r#"

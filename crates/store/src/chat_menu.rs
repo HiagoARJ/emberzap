@@ -5,7 +5,7 @@
 //! é sincronizado depois). As consultas juntam com `messages` e ignoram o que sobrou.
 
 use anyhow::Result;
-use ferrozap_core::{ChatListRecord, Message, MessageKey, MessageMarks};
+use emberzap_core::{ChatListRecord, Message, MessageKey, MessageMarks};
 use rusqlite::{Connection, params};
 
 use super::{MESSAGE_COLUMNS, message_from_row};
@@ -206,7 +206,7 @@ pub(crate) fn mark(conn: &Connection, key: &MessageKey) -> Result<Option<Message
 
 #[cfg(test)]
 mod tests {
-    use ferrozap_core::{ChatStore, MessageContent, MessageStatus};
+    use emberzap_core::{ChatStore, MessageContent, MessageStatus};
 
     use super::*;
     use crate::SqliteChatStore;
@@ -302,7 +302,7 @@ mod tests {
             id: id.into(),
             name: format!("Lista {id}"),
             color: Some(3),
-            list_type: ferrozap_core::chat_menu::LIST_TYPE_CUSTOM,
+            list_type: emberzap_core::chat_menu::LIST_TYPE_CUSTOM,
             deleted,
         };
         store.upsert_chat_list(&list("2", false)).unwrap();

@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::Result;
 use clap::Parser;
-use ferrozap_cli::render::Zone;
-use ferrozap_cli::{Backend, Cli, Context, Interrupted};
+use emberzap_cli::render::Zone;
+use emberzap_cli::{Backend, Cli, Context, Interrupted};
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -47,7 +47,7 @@ fn main() -> ExitCode {
                 .downcast_ref::<std::io::Error>()
                 .is_some_and(|e| e.kind() == ErrorKind::BrokenPipe) =>
         {
-            // `ferrozap-cli listen | head` fechou a saída: não é erro.
+            // `emberzap-cli listen | head` fechou a saída: não é erro.
             ExitCode::SUCCESS
         }
         Err(err) => {
@@ -71,14 +71,14 @@ fn execute(cli: &Cli, stop: Arc<AtomicBool>) -> Result<()> {
         default_timeout: None,
         quiet: false,
     };
-    ferrozap_cli::run(cli, &mut ctx)?;
+    emberzap_cli::run(cli, &mut ctx)?;
     out.flush()?;
     Ok(())
 }
 
 #[cfg(feature = "full")]
 fn backend(cli: &Cli) -> Result<Box<dyn Backend>> {
-    Ok(Box::new(ferrozap_cli::wiring::RealBackend::new(
+    Ok(Box::new(emberzap_cli::wiring::RealBackend::new(
         cli.global.data_dir.clone(),
     )?))
 }
@@ -86,6 +86,6 @@ fn backend(cli: &Cli) -> Result<Box<dyn Backend>> {
 #[cfg(not(feature = "full"))]
 fn backend(_cli: &Cli) -> Result<Box<dyn Backend>> {
     anyhow::bail!(
-        "este binário foi compilado sem a feature `full` e não tem backend; recompile com `cargo build -p ferrozap-cli`"
+        "este binário foi compilado sem a feature `full` e não tem backend; recompile com `cargo build -p emberzap-cli`"
     )
 }

@@ -1,14 +1,14 @@
 ﻿<#
 .SYNOPSIS
-    Compila o ferrozap em release e gera o instalador e o .zip portátil.
+    Compila o emberzap em release e gera o instalador e o .zip portátil.
 
 .DESCRIPTION
     Produz em dist\:
-      ferrozap-<versão>-x64-setup.exe     instalador (Inno Setup), se o ISCC existir
-      ferrozap-<versão>-x64-portable.zip  ferrozap.exe + LICENSE.txt + README.md
+      emberzap-<versão>-x64-setup.exe     instalador (Inno Setup), se o ISCC existir
+      emberzap-<versão>-x64-portable.zip  emberzap.exe + LICENSE.txt + README.md
       SHA256SUMS.txt                      somas dos arquivos acima
 
-    A versão vem do Cargo.toml do pacote `ferrozap` (crates/app).
+    A versão vem do Cargo.toml do pacote `emberzap` (crates/app).
 
     Requisitos: Rust com o alvo x86_64-pc-windows-msvc (Build Tools do Visual
     Studio com "Desenvolvimento para desktop com C++") e, para o instalador,
@@ -19,7 +19,7 @@
     do executável.
 
 .PARAMETER SkipBuild
-    Não chama o cargo; usa o ferrozap.exe que já estiver em target\release.
+    Não chama o cargo; usa o emberzap.exe que já estiver em target\release.
 
 .PARAMETER Locked
     Passa --locked ao cargo (o CI de release usa): falha se o Cargo.lock
@@ -78,13 +78,13 @@ try {
 
     $metadata = (& cargo metadata --format-version 1 --no-deps) | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0) { throw 'cargo metadata falhou' }
-    $package = $metadata.packages | Where-Object { $_.name -eq 'ferrozap' }
-    if (-not $package) { throw 'pacote ferrozap não encontrado no workspace' }
+    $package = $metadata.packages | Where-Object { $_.name -eq 'emberzap' }
+    if (-not $package) { throw 'pacote emberzap não encontrado no workspace' }
     $version = $package.version
-    $exe = Join-Path $metadata.target_directory 'release\ferrozap.exe'
+    $exe = Join-Path $metadata.target_directory 'release\emberzap.exe'
 
     if (-not $SkipBuild) {
-        $cargoArgs = @('build', '-p', 'ferrozap', '--release')
+        $cargoArgs = @('build', '-p', 'emberzap', '--release')
         if ($Locked) { $cargoArgs += '--locked' }
         Write-Host "==> cargo $($cargoArgs -join ' ')"
         Invoke-Native cargo $cargoArgs
@@ -93,15 +93,15 @@ try {
 
     New-Item -ItemType Directory -Force $OutDir | Out-Null
     $OutDir = (Resolve-Path $OutDir).Path
-    $base = "ferrozap-$version-x64"
+    $base = "emberzap-$version-x64"
     $produced = @()
 
     # --- .zip portátil -------------------------------------------------------
-    # "Portátil" = sem instalador; os dados continuam em %LOCALAPPDATA%\ferrozap.
+    # "Portátil" = sem instalador; os dados continuam em %LOCALAPPDATA%\emberzap.
     $stage = Join-Path $OutDir "stage\$base-portable"
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
     New-Item -ItemType Directory -Force $stage | Out-Null
-    Copy-Item $exe (Join-Path $stage 'ferrozap.exe')
+    Copy-Item $exe (Join-Path $stage 'emberzap.exe')
     Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $stage 'LICENSE.txt')
     Copy-Item (Join-Path $repo 'README.md') (Join-Path $stage 'README.md')
 
@@ -122,7 +122,7 @@ try {
             "/DAppVersion=$version",
             "/DExePath=$exe",
             "/DOutputDir=$OutDir",
-            (Join-Path $repo 'packaging\ferrozap.iss')
+            (Join-Path $repo 'packaging\emberzap.iss')
         )
         $produced += $setup
     } else {
@@ -142,7 +142,7 @@ try {
     [System.IO.File]::WriteAllLines($sums, [string[]]$lines)
 
     Write-Host ''
-    Write-Host "Pronto (ferrozap $version):"
+    Write-Host "Pronto (emberzap $version):"
     foreach ($file in $produced + $sums) { Write-Host "  $file" }
 } finally {
     Pop-Location

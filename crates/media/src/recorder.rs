@@ -74,7 +74,7 @@ impl Recorder {
         let (result_tx, result) = mpsc::sync_channel(1);
         let worker_shared = shared.clone();
         thread::Builder::new()
-            .name("ferrozap-recorder".into())
+            .name("emberzap-recorder".into())
             .spawn(move || recorder_main(worker_shared, device, rx, ready_tx, result_tx))
             .context("criando thread de gravação")?;
         match ready_rx.recv() {

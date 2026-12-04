@@ -1,4 +1,4 @@
-//! ferrozap no terminal.
+//! emberzap no terminal.
 
 mod app;
 mod demo;
@@ -15,7 +15,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ferrozap_core::{Event, EventSink};
+use emberzap_core::{Event, EventSink};
 use ratatui::crossterm::event::{self, Event as TermEvent, KeyCode, KeyEventKind};
 
 use crate::app::{App, Backend};
@@ -24,12 +24,12 @@ use crate::app::{App, Backend};
 const POLL: Duration = Duration::from_millis(50);
 
 const USAGE: &str = "\
-uso: ferrozap-tui [--demo [--pair]]
+uso: emberzap-tui [--demo [--pair]]
 
   --demo   conversas de demonstração, sem rede e sem gravar nada em disco
   --pair   (com --demo) começa pela tela de pareamento
 
-Sem opções usa a mesma sessão e o mesmo banco do ferrozap gráfico;
+Sem opções usa a mesma sessão e o mesmo banco do EmberZap gráfico;
 não rode os dois ao mesmo tempo.";
 
 fn main() -> Result<()> {
@@ -58,7 +58,7 @@ fn main() -> Result<()> {
         Backend {
             store,
             commands,
-            title: "ferrozap (demonstração)".into(),
+            title: "emberzap (demonstração)".into(),
         }
     } else {
         real_backend(sink)?

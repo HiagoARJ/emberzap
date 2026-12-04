@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
-use ferrozap_core::{
+use emberzap_core::{
     Contact, Event, Media, MediaKind, Message, MessageContent, MessageKey, MessageStatus, Quoted,
     Reply, STATUS_BROADCAST, STATUS_TTL_SECS, StatusCommand, StatusContent, StatusItem,
 };
@@ -300,7 +300,7 @@ pub(crate) fn import_history(
             continue;
         };
         let timestamp = wmi.message_timestamp.map_or(0, |t| t as i64);
-        if ferrozap_core::status::is_expired(timestamp, now) {
+        if emberzap_core::status::is_expired(timestamp, now) {
             continue;
         }
         let from_me = key.from_me.unwrap_or(false);
@@ -979,7 +979,7 @@ mod tests {
 
     #[test]
     fn fonts_round_trip_for_every_ui_font() {
-        for index in 0..ferrozap_core::status::STATUS_FONTS {
+        for index in 0..emberzap_core::status::STATUS_FONTS {
             assert_eq!(font_index(font_type(index)), index);
         }
         assert_eq!(font_index(FontType::SYSTEM_BOLD), 0);

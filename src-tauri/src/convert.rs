@@ -1,11 +1,11 @@
-//! `ferrozap_core` → DTOs do IPC: nomes resolvidos, URLs de assets, miniaturas em data URL.
+//! `emberzap_core` → DTOs do IPC: nomes resolvidos, URLs de assets, miniaturas em data URL.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use base64::Engine as _;
-use ferrozap_core as core;
-use ferrozap_core::{ChatStore, jid_user};
+use emberzap_core as core;
+use emberzap_core::{ChatStore, jid_user};
 use tauri::AppHandle;
 
 use crate::dto;
@@ -716,7 +716,7 @@ impl<'a> Resolver<'a> {
         let local = media.local_path.as_deref().filter(|p| p.is_file());
         let local_url = local.and_then(|path| self.local_url(path, from_me));
         let mut duration_secs = media.duration_secs;
-        let mut waveform = ferrozap_wa::voice_waveform(&media).map(|w| w.to_vec());
+        let mut waveform = emberzap_wa::voice_waveform(&media).map(|w| w.to_vec());
         if waveform.is_none()
             && media.kind == core::MediaKind::Voice
             && let Some(path) = local
@@ -725,7 +725,7 @@ impl<'a> Resolver<'a> {
             waveform = Some(info.waveform);
             duration_secs = duration_secs.or(Some(info.duration_secs));
         }
-        let has_audio = ferrozap_wa::sticker_has_audio(&media);
+        let has_audio = emberzap_wa::sticker_has_audio(&media);
         dto::Media {
             has_audio,
             kind: media_kind(media.kind),
@@ -757,7 +757,7 @@ impl<'a> Resolver<'a> {
         if let Some(cached) = lock(&self.state.waveforms).get(path) {
             return cached.clone();
         }
-        let info = match ferrozap_media::probe(path) {
+        let info = match emberzap_media::probe(path) {
             Ok(info) => Some(WaveInfo {
                 waveform: info.waveform.to_vec(),
                 duration_secs: info.duration_secs,

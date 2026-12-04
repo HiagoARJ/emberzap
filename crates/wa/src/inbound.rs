@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use ferrozap_core::{
+use emberzap_core::{
     ChatActivity, ChatKind, ChatPatch, ConnectionState, Contact, Event, Message, MessageContent,
     MessageKey, MessageStatus,
 };
@@ -959,7 +959,7 @@ impl Inbound {
                 // Sem a lista do grupo: no máximo "entregue", nunca azul por um só.
                 Some(None) => Some(status.min(MessageStatus::Delivered)),
                 Some(Some(n)) => match self.ctx.store.message_receipts(&key) {
-                    Ok(receipts) => ferrozap_core::chat_menu::group_status(&receipts, n),
+                    Ok(receipts) => emberzap_core::chat_menu::group_status(&receipts, n),
                     Err(e) => {
                         self.store_failed("recibos", e);
                         None
@@ -1090,7 +1090,7 @@ impl Inbound {
 
         if let Some(text) = text {
             let id = format!(
-                "ferrozap-sys-{}-{}",
+                "emberzap-sys-{}-{}",
                 update
                     .notification_id
                     .clone()

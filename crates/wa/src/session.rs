@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use ferrozap_core::{ChatStore, Command, CommandReceiver, ConnectionState, Event, EventSink};
+use emberzap_core::{ChatStore, Command, CommandReceiver, ConnectionState, Event, EventSink};
 use tokio::sync::mpsc;
 use whatsapp_rust::bot::{Bot, BotHandle};
 use whatsapp_rust::pair_code::PairCodeOptions;

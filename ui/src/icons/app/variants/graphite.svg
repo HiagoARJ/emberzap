@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- ferrozap · variante "graphite" (Grafite).
+  <!-- emberzap · variante "graphite" (Grafite).
        Gerado por build-app-icons.mjs a partir da tabela VARIANTS; edite a paleta lá. -->
   <defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4046"/><stop offset="1" stop-color="#121416"/></linearGradient><linearGradient id="b" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#e4e8eb"/><stop offset="1" stop-color="#a9b1b8"/></linearGradient><linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4349"/><stop offset="1" stop-color="#1a1d20"/></linearGradient></defs>
   <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#t)"/>

@@ -1,6 +1,6 @@
-# ferrozap-media
+# emberzap-media
 
-Áudio do ferrozap: tocar mensagens de voz/áudio recebidas e gravar mensagens de voz
+Áudio do EmberZap: tocar mensagens de voz/áudio recebidas e gravar mensagens de voz
 ("ptt") no formato do WhatsApp — **Ogg/Opus, mono, 48 kHz**, `audio/ogg; codecs=opus`.
 
 Tudo em Rust puro, compila no Windows/MSVC sem CMake, pkg-config ou libopus:
@@ -69,14 +69,14 @@ pub const SPEEDS: [f32; 3] = [1.0, 1.5, 2.0];
 
 Os callbacks de áudio nunca alocam nem bloqueiam: só copiam de/para ring buffers sem lock e
 leem atômicos. Decodificação, velocidade, reamostragem e codificação Opus rodam em threads
-próprias (`ferrozap-player`, `ferrozap-recorder`).
+próprias (`emberzap-player`, `emberzap-recorder`).
 
 ## Uso na interface egui
 
 ```rust
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
-use ferrozap_media::{Player, Recorder, SPEEDS, probe};
+use emberzap_media::{Player, Recorder, SPEEDS, probe};
 
 struct AudioUi {
     player: Option<Player>,                            // None = sem saída de áudio
@@ -156,7 +156,7 @@ impl AudioUi {
 }
 
 // Áudio escolhido do disco: `probe` decodifica tudo, então também numa thread.
-fn pick_audio(path: std::path::PathBuf) -> Receiver<anyhow::Result<ferrozap_media::AudioInfo>> {
+fn pick_audio(path: std::path::PathBuf) -> Receiver<anyhow::Result<emberzap_media::AudioInfo>> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || { let _ = tx.send(probe(&path)); });
     rx
@@ -185,8 +185,8 @@ fn pick_audio(path: std::path::PathBuf) -> Receiver<anyhow::Result<ferrozap_medi
 ## Exemplo e testes
 
 ```
-cargo run  -p ferrozap-media --example record_play [-- saida.ogg]   # grava 3 s, salva, toca
-cargo test -p ferrozap-media
+cargo run  -p emberzap-media --example record_play [-- saida.ogg]   # grava 3 s, salva, toca
+cargo test -p emberzap-media
 ```
 
 O exemplo nunca espera o teclado: grava 3 s (ou, sem microfone, gera um tom WAV), mostra

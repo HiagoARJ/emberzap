@@ -26,7 +26,7 @@ export function isThemeMode(v: unknown): v is ThemeMode {
   return v === "system" || v === "dark" || v === "light";
 }
 
-const CACHE_KEY = "ferrozap.theme";
+const CACHE_KEY = "emberzap.theme";
 
 function readCache(): ThemeMode {
   try {
@@ -99,7 +99,7 @@ function paint(s: Pick<ThemeState, "resolved" | "backdrop" | "maximized" | "pale
   }
 }
 
-const PALETTE_KEY = "ferrozap.palette";
+const PALETTE_KEY = "emberzap.palette";
 
 function readPaletteCache(): string | null {
   try {

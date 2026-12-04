@@ -1,14 +1,14 @@
-//! ferrozap (app Tauri 2): backend do cliente WhatsApp para a interface React em `ui/`.
+//! emberzap (app Tauri 2): backend do cliente WhatsApp para a interface React em `ui/`.
 //!
-//! - Protocolo em `ferrozap-wa` (ou `ferrozap-demo` com `--demo`), conversas no SQLite do
-//!   `ferrozap-store`, áudio no `ferrozap-media`, integração com o Windows no `ferrozap-desktop`.
+//! - Protocolo em `emberzap-wa` (ou `emberzap-demo` com `--demo`), conversas no SQLite do
+//!   `emberzap-store`, áudio no `emberzap-media`, integração com o Windows no `emberzap-desktop`.
 //! - O backend avisa o que mudou (`events.rs` → `wa://event`); a interface relê pelos comandos
 //!   (`commands.rs`), com o contrato em `ui/src/lib/types.ts` espelhado em `dto.rs`.
 //! - Janela sem moldura com Mica (`window.rs`), bandeja (`tray.rs`), instância única (plugin,
 //!   o primeiro registrado), notificações (`notify.rs` decide, `toast.rs` mostra) e saída limpa
 //!   (`lifecycle.rs`: `Shutdown` e espera pelo backend antes do `exit`).
 
-// Sem janela de console nem em debug: os logs vão para %LOCALAPPDATA%\ferrozap\logs.
+// Sem janela de console nem em debug: os logs vão para %LOCALAPPDATA%\emberzap\logs.
 #![windows_subsystem = "windows"]
 
 mod accounts;
@@ -24,6 +24,7 @@ mod dto;
 mod emoji_font;
 mod events;
 mod imports;
+mod legacy;
 mod lifecycle;
 mod logging;
 mod notify;
@@ -45,7 +46,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context as _;
-use ferrozap_core::ChatStore;
+use emberzap_core::ChatStore;
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, WindowEvent};
 
@@ -54,15 +55,18 @@ use crate::audio::Audio;
 use crate::state::{AppState, lock};
 
 /// Nome mostrado ao usuário (janela, bandeja, notificações, aparelho conectado). Pastas de dados,
-/// AUMID e nomes de arquivo continuam como "ferrozap" para não perder sessão nem configurações.
+/// AUMID e nomes de arquivo continuam como "emberzap" para não perder sessão nem configurações.
 pub(crate) const DISPLAY_NAME: &str = "EmberZap";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     // Antes de tudo: a conta decide a pasta de dados (e com ela a dos logs).
     let profile = accounts::profile_arg(&args);
-    ferrozap_desktop::set_profile(profile.clone());
+    emberzap_desktop::set_profile(profile.clone());
+    // Antes do logger (que já grava na pasta de dados): pasta do nome antigo vira a nova.
+    let migration = legacy::run(profile.is_none());
     logging::init();
+    legacy::finish(migration);
     if let Some(id) = &profile {
         log::info!("conta extra {id}");
     }
@@ -82,7 +86,7 @@ fn main() {
     let result = tauri::Builder::default()
         // Primeiro plugin, sempre: uma segunda execução entrega os argumentos para esta e sai.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            // `ferrozap --quit`: encerra a instância aberta pelo mesmo caminho do "Sair".
+            // `emberzap --quit`: encerra a instância aberta pelo mesmo caminho do "Sair".
             if argv.iter().any(|a| a == "--quit") {
                 log::info!("--quit recebido de outra execução");
                 lifecycle::quit(app);
@@ -132,7 +136,7 @@ fn main() {
             if !state.demo {
                 std::thread::spawn(accounts::start_extras);
             }
-            if ferrozap_desktop::profile().is_none() {
+            if emberzap_desktop::profile().is_none() {
                 std::thread::spawn(shell_icon::clean_old_executables);
             }
             // O executável pode ter mudado de pasta ou de nome desde que a opção foi ligada:
@@ -256,6 +260,7 @@ fn main() {
             chat_menu::list_starred,
             chat_menu::get_message_info,
             chat_menu::list_group_members,
+            chat_menu::group_participants,
             chat_menu::list_chat_lists,
             chat_menu::create_chat_list,
             chat_menu::rename_chat_list,
@@ -329,11 +334,11 @@ fn context(profile: Option<&str>) -> tauri::Context<tauri::Wry> {
 
 /// Pastas, store e configurações; nada aqui depende da janela.
 fn build_state(demo: bool) -> anyhow::Result<AppState> {
-    let data_dir = ferrozap_desktop::data_dir()?;
+    let data_dir = emberzap_desktop::data_dir()?;
     // A demonstração usa banco e pastas próprios para nunca misturar dados falsos com os reais.
     let store_path = data_dir.join(if demo { "demo.db" } else { "chats.db" });
     let store: Arc<dyn ChatStore> = Arc::new(
-        ferrozap_store::SqliteChatStore::open(&store_path)
+        emberzap_store::SqliteChatStore::open(&store_path)
             .with_context(|| format!("abrindo {}", store_path.display()))?,
     );
     let media_root = media_root(&data_dir, demo);
@@ -353,7 +358,7 @@ fn build_state(demo: bool) -> anyhow::Result<AppState> {
     if let Some(path) = settings.custom_emoji_font_path.as_deref() {
         imports::shrink_emoji_font_in_place(std::path::Path::new(path));
     }
-    let auto_download = ferrozap_wa::AutoDownload::new(settings::auto_download_policy(&settings));
+    let auto_download = emberzap_wa::AutoDownload::new(settings::auto_download_policy(&settings));
     log::info!(
         "dados em {}{}",
         data_dir.display(),
@@ -425,14 +430,14 @@ fn start_backend(app: &tauri::AppHandle, state: &AppState) {
     let (sink, done) = events::sink(app);
     let store = Arc::clone(&state.store);
     let commands = if state.demo {
-        Ok(ferrozap_demo::spawn_in(
+        Ok(emberzap_demo::spawn_in(
             store,
             sink,
             media_root(&state.data_dir, true),
         ))
     } else {
-        ferrozap_wa::spawn(
-            ferrozap_wa::WaConfig {
+        emberzap_wa::spawn(
+            emberzap_wa::WaConfig {
                 data_dir: state.data_dir.clone(),
                 device_name: DISPLAY_NAME.into(),
                 // O mesmo `Arc`: `set_settings` troca as regras com o backend rodando.

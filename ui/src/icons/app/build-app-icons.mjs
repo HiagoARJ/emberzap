@@ -1,4 +1,4 @@
-// Gera os ícones do app ferrozap (PNG + ICO), os da bandeja e as variantes de cor do
+// Gera os ícones do app emberzap (PNG + ICO), os da bandeja e as variantes de cor do
 // ícone do programa a partir dos SVG mestres.
 // Sem dependências: rasteriza com o Edge/Chrome headless (fundo transparente), recorta
 // o PNG com um decodificador mínimo (zlib do Node) e monta o .ico com entradas PNG.
@@ -43,7 +43,7 @@ const VARIANTS = {
   mono: { label: "Mono", tile: ["#000000", "#000000"], rim: ["#ffffff", 0], bubble: ["#ffffff", "#ffffff"], bolt: ["#000000", "#000000"], shadow: 0 },
 };
 
-// Geometria igual à de ferrozap.svg (big) e ferrozap-small.svg (small, 16–32 px).
+// Geometria igual à de classic.svg (big) e classic-small.svg (small, 16–32 px).
 const GEOM = {
   big: {
     tile: `<rect x="48" y="48" width="928" height="928" rx="216" fill="url(#t)"/>`,
@@ -69,7 +69,7 @@ function variantSvg(id, v, size) {
     `<linearGradient id="${name}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">`,
-    `  <!-- ferrozap · variante "${id}" (${v.label})${size === "small" ? ", geometria para 16–32 px" : ""}.`,
+    `  <!-- emberzap · variante "${id}" (${v.label})${size === "small" ? ", geometria para 16–32 px" : ""}.`,
     `       Gerado por build-app-icons.mjs a partir da tabela VARIANTS; edite a paleta lá. -->`,
     `  <defs>${grad("t", v.tile, 0, 0, 1, 1)}${grad("b", v.bubble, 0.15, 0, 0.85, 1)}${grad("z", v.bolt, 0, 0, 0, 1)}</defs>`,
     `  ${g.tile}`,
@@ -93,7 +93,7 @@ for (const [id, v] of Object.entries(VARIANTS)) {
 }
 
 // ---------------------------------------------------------------------------
-// SVGs da bandeja (32×32): balão do ferrozap chapado, raio vazado; variante com ponto.
+// SVGs da bandeja (32×32): balão do emberzap chapado, raio vazado; variante com ponto.
 const TRAY_BUBBLE =
   "M9 4H23a7 7 0 0 1 7 7v5c0 3 .3 6 1.3 9.5-3.3-.3-5.7-1.7-7.3-3.5H9a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7z";
 const TRAY_BOLT = "M18 6.2L11.2 14.6H15.2L13.8 20.6L20.8 11.8H16.8Z";
@@ -118,9 +118,9 @@ const traySources = {
   "tray-dark-unread": traySvg("#1b1f22", true),
 };
 
-const appSvg = readFileSync(join(here, "ferrozap.svg"), "utf8");
+const appSvg = readFileSync(join(here, "classic.svg"), "utf8");
 // variante simplificada (placa sem margem, raio maior) para 16–32 px
-const appSmallSvg = readFileSync(join(here, "ferrozap-small.svg"), "utf8");
+const appSmallSvg = readFileSync(join(here, "classic-small.svg"), "utf8");
 
 if (!variantsOnly) {
   // os SVG da bandeja ficam sempre aqui também (a galeria os importa)
@@ -129,8 +129,8 @@ if (!variantsOnly) {
     if (outDir !== here) writeFileSync(join(outDir, `${name}.svg`), svg);
   }
   if (outDir !== here) {
-    writeFileSync(join(outDir, "ferrozap.svg"), appSvg);
-    writeFileSync(join(outDir, "ferrozap-small.svg"), appSmallSvg);
+    writeFileSync(join(outDir, "classic.svg"), appSvg);
+    writeFileSync(join(outDir, "classic-small.svg"), appSmallSvg);
   }
 }
 
@@ -277,8 +277,8 @@ const put = (name, data) => {
   written.push(name);
 };
 if (!variantsOnly) {
-  for (const s of [32, 128, 256, 512, 1024]) put(`ferrozap-${s}.png`, png[`app-${s}`]);
-  put("ferrozap.ico", ico([16, 20, 24, 32, 40, 48, 64, 128, 256].map((s) => ({ size: s, png: png[`app-${s}`] }))));
+  for (const s of [32, 128, 256, 512, 1024]) put(`classic-${s}.png`, png[`app-${s}`]);
+  put("classic.ico", ico([16, 20, 24, 32, 40, 48, 64, 128, 256].map((s) => ({ size: s, png: png[`app-${s}`] }))));
   for (const name of Object.keys(traySources)) {
     for (const s of [16, 32]) put(`${name}-${s}.png`, png[`${name}-${s}`]);
     put(`${name}.ico`, ico([16, 20, 24, 32, 40, 48].map((s) => ({ size: s, png: png[`${name}-${s}`] }))));

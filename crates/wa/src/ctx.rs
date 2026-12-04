@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use ferrozap_core::{ChatStore, Contact, Event, EventSink};
+use emberzap_core::{ChatStore, Contact, Event, EventSink};
 use whatsapp_rust::Client;
 
 use crate::jids::LidMap;

@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
-use ferrozap_core::Command;
+use emberzap_core::Command;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::dto::OpenChat;
@@ -28,7 +28,7 @@ pub fn quit(app: &AppHandle) {
     }
     let app = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("ferrozap-shutdown".into())
+        .name("emberzap-shutdown".into())
         .spawn(move || {
             let state = app.state::<AppState>();
             let sender = lock(&state.commands).take();
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn parses_open_chat_and_whatsapp_links() {
         assert_eq!(
-            open_chat_arg(&args(&["ferrozap.exe", "--open-chat", "123@g.us"])).as_deref(),
+            open_chat_arg(&args(&["emberzap.exe", "--open-chat", "123@g.us"])).as_deref(),
             Some("123@g.us")
         );
         assert_eq!(

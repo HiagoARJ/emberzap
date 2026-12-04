@@ -1,6 +1,6 @@
 /**
  * Área da direita sem conversa aberta, no modelo do WhatsApp Desktop: fundo liso e, no centro,
- * uma fileira de botões redondos com rótulo embaixo — só ações que o ferrozap tem.
+ * uma fileira de botões redondos com rótulo embaixo — só ações que o emberzap tem.
  */
 import { memo } from "react";
 import { IconDocument, IconNewChat, IconSettings, type IconComponent } from "@/icons";

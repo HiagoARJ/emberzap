@@ -89,14 +89,14 @@ let ran = false;
 async function runQuery() {
   if (ran) return; // StrictMode monta duas vezes
   ran = true;
-  if (q.get("mine")) await status.post_text_status!({ text: "Trabalhando no ferrozap hoje 🚀", backgroundColor: "#00897b", font: 0 });
+  if (q.get("mine")) await status.post_text_status!({ text: "Trabalhando no emberzap hoje 🚀", backgroundColor: "#00897b", font: 0 });
   await useStatusFeed.getState().reload();
   const feed = useStatusFeed.getState().feed;
   const v = q.get("viewer");
   if (v) {
     if (v === "mine") {
       if (!feed.mine.length) {
-        await status.post_text_status!({ text: "Trabalhando no ferrozap hoje 🚀", backgroundColor: "#00897b", font: 0 });
+        await status.post_text_status!({ text: "Trabalhando no emberzap hoje 🚀", backgroundColor: "#00897b", font: 0 });
         await useStatusFeed.getState().reload();
       }
       openMyStatus();

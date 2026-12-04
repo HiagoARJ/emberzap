@@ -9,7 +9,7 @@ use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
-use ferrozap_core::{Command, MAX_PINNED, MediaKind, PIN_LIMIT_MESSAGE, Reply, ReplyReceiver};
+use emberzap_core::{Command, MAX_PINNED, MediaKind, PIN_LIMIT_MESSAGE, Reply, ReplyReceiver};
 use tauri::{AppHandle, Manager, State};
 
 use crate::convert::{self, Resolver};
@@ -87,8 +87,8 @@ pub fn get_account(state: State<'_, AppState>) -> Option<Account> {
 
 /// Conversa ou grupo sem nenhuma mensagem: o WhatsApp não lista. O histórico do celular traz
 /// centenas assim (contatos com quem a conta nunca conversou). Fixadas e com não lidas ficam.
-fn is_empty_chat(overview: &ferrozap_core::ChatOverview) -> bool {
-    use ferrozap_core::ChatKind;
+fn is_empty_chat(overview: &emberzap_core::ChatOverview) -> bool {
+    use emberzap_core::ChatKind;
     let chat = &overview.chat;
     overview.last.is_none()
         && matches!(chat.kind, ChatKind::Direct | ChatKind::Group)
@@ -479,7 +479,7 @@ pub async fn get_blocklist(app: AppHandle) -> Res<Vec<Contact>> {
             .into_iter()
             .map(|jid| {
                 let contact = state.store.get_contact(&jid).ok().flatten().unwrap_or(
-                    ferrozap_core::Contact {
+                    emberzap_core::Contact {
                         jid,
                         name: None,
                         push_name: None,
@@ -938,7 +938,7 @@ pub async fn audio_state(app: AppHandle) -> Res<PlaybackState> {
     app.state::<AppState>().audio.state()
 }
 
-fn audio_devices(devices: Vec<ferrozap_media::AudioDevice>) -> Vec<AudioDevice> {
+fn audio_devices(devices: Vec<emberzap_media::AudioDevice>) -> Vec<AudioDevice> {
     devices
         .into_iter()
         .map(|d| AudioDevice {
@@ -953,9 +953,9 @@ fn audio_devices(devices: Vec<ferrozap_media::AudioDevice>) -> Vec<AudioDevice> 
 #[tauri::command]
 pub async fn list_audio_devices() -> Res<AudioDevices> {
     blocking(|| {
-        let inputs = ferrozap_media::input_devices()
+        let inputs = emberzap_media::input_devices()
             .map_err(|e| format!("Não deu para listar os microfones: {e:#}"))?;
-        let outputs = ferrozap_media::output_devices()
+        let outputs = emberzap_media::output_devices()
             .map_err(|e| format!("Não deu para listar as saídas de áudio: {e:#}"))?;
         Ok(AudioDevices {
             inputs: audio_devices(inputs),
@@ -968,7 +968,7 @@ pub async fn list_audio_devices() -> Res<AudioDevices> {
 #[tauri::command]
 pub fn test_audio_output(state: State<'_, AppState>) -> Res<()> {
     let device = state.settings().output_device;
-    ferrozap_media::play_tone(device.as_deref(), ferrozap_media::Tone::Test)
+    emberzap_media::play_tone(device.as_deref(), emberzap_media::Tone::Test)
         .map_err(|e| format!("Não deu para tocar o som de teste: {e:#}"))
 }
 
@@ -1166,7 +1166,7 @@ mod tests {
 
     #[test]
     fn profile_picture_is_square_jpeg() {
-        let dir = std::env::temp_dir().join(format!("ferrozap-pfp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-pfp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("foto.png");
         image::RgbImage::new(1200, 800).save(&path).unwrap();

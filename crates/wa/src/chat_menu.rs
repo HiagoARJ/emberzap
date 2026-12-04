@@ -5,10 +5,10 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use anyhow::{Context, Result, anyhow, bail};
-use ferrozap_core::chat_menu::{
+use emberzap_core::chat_menu::{
     LIST_TYPE_CUSTOM, list_color_index, next_forward_score, next_list_id,
 };
-use ferrozap_core::{
+use emberzap_core::{
     ChatKind, ChatList, ChatListRecord, ChatMenuCommand, Event, FetchReport, Jid as JidText, Media,
     MediaKind, Message, MessageContent, MessageKey, Reply,
 };
@@ -646,10 +646,10 @@ fn clean_list_name(name: &str) -> Result<String> {
     if name.is_empty() {
         bail!("o nome da lista não pode ficar vazio");
     }
-    if name.chars().count() > ferrozap_core::chat_menu::MAX_LIST_NAME {
+    if name.chars().count() > emberzap_core::chat_menu::MAX_LIST_NAME {
         bail!(
             "o nome da lista pode ter até {} caracteres",
-            ferrozap_core::chat_menu::MAX_LIST_NAME
+            emberzap_core::chat_menu::MAX_LIST_NAME
         );
     }
     Ok(name.to_owned())
@@ -705,7 +705,7 @@ async fn create_list(ctx: &Ctx, name: String, color: Option<String>) -> Result<C
     {
         bail!("já existe uma lista com esse nome");
     }
-    let palette = ferrozap_core::chat_menu::LIST_COLORS.len() as i32;
+    let palette = emberzap_core::chat_menu::LIST_COLORS.len() as i32;
     let color = match color.as_deref() {
         Some(hex) => Some(list_color_index(hex).ok_or_else(|| anyhow!("cor inválida: {hex}"))?),
         None => Some(i32::try_from(all.len()).unwrap_or(0) % palette),

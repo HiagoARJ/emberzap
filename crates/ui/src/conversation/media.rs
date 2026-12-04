@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
 use egui::{ColorImage, Context, TextureHandle, TextureOptions};
-use ferrozap_core::MediaKind;
+use emberzap_core::MediaKind;
 
 pub enum Source {
     Bytes(Arc<Vec<u8>>),
@@ -74,7 +74,7 @@ impl TextureCache {
         while let Ok(done) = self.done_rx.try_recv() {
             let texture = match done.image {
                 Ok(image) => Texture::Ready(ctx.load_texture(
-                    format!("ferrozap-media:{}", done.key),
+                    format!("emberzap-media:{}", done.key),
                     image,
                     TextureOptions::LINEAR,
                 )),
@@ -169,7 +169,7 @@ fn spawn_workers(done: Sender<Done>) -> Sender<Job> {
         let rx = Arc::clone(&rx);
         let done = done.clone();
         let spawned = std::thread::Builder::new()
-            .name(format!("ferrozap-media-{n}"))
+            .name(format!("emberzap-media-{n}"))
             .spawn(move || {
                 loop {
                     let job = match rx.lock() {
@@ -247,7 +247,7 @@ pub fn can_preview(path: &Path) -> bool {
 /// Abre no aplicativo padrão sem travar a interface.
 pub fn open_external(path: PathBuf) {
     let spawned = std::thread::Builder::new()
-        .name("ferrozap-open".into())
+        .name("emberzap-open".into())
         .spawn(move || {
             if let Err(err) = open::that_detached(&path) {
                 log::warn!("não foi possível abrir {}: {err}", path.display());

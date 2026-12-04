@@ -319,7 +319,7 @@ export async function reload(): Promise<void> {
     // janela, fica não lida e o backend notifica (ao voltar, `backend.ts` marca como lida).
     if (r.incoming && state.atEnd && windowIsActive()) void backend.api.markRead(jid).catch(() => undefined);
   } catch (e) {
-    console.warn("ferrozap: falha ao recarregar mensagens", e);
+    console.warn("emberzap: falha ao recarregar mensagens", e);
   } finally {
     reloading = false;
     if (reloadAgain) {
@@ -343,7 +343,7 @@ export async function loadOlder(): Promise<boolean> {
     return older.length > 0;
   } catch (e) {
     if (gen === generation) set({ loadingOlder: false, hasMore: false });
-    console.warn("ferrozap: falha ao carregar mensagens antigas", e);
+    console.warn("emberzap: falha ao carregar mensagens antigas", e);
     return false;
   }
 }

@@ -1,12 +1,11 @@
 # Arquitetura do EmberZap
 
 Este documento explica como as peças se encaixam e por que foram desenhadas
-assim. Para compilar e usar, veja o [README](../README.md). `ferrozap` é o codinome
-interno (nomes das crates, pasta de dados).
+assim. Para compilar e usar, veja o [README](../README.md).
 
 > [!NOTE]
 > O app desktop atual é o de `src-tauri` (Tauri 2) com a interface React de `ui/`. As
-> seções sobre `ferrozap-ui` (egui) descrevem a primeira interface, que continua no
+> seções sobre `emberzap-ui` (egui) descrevem a primeira interface, que continua no
 > workspace (`crates/ui`, `crates/app`); o contrato `Command`/`Event` e o `ChatStore`
 > são os mesmos nas duas.
 
@@ -15,14 +14,14 @@ interno (nomes das crates, pasta de dados).
 ```mermaid
 graph LR
     subgraph principal["thread principal"]
-        UI["ferrozap-ui<br/>(egui/eframe)"]
+        UI["emberzap-ui<br/>(egui/eframe)"]
     end
     subgraph backend["thread do backend"]
-        WA["ferrozap-wa<br/>(runtime tokio)"]
+        WA["emberzap-wa<br/>(runtime tokio)"]
         WR[("whatsapp-rust")]
     end
-    DB[("ferrozap-store<br/>chats.db")]
-    OS["ferrozap-desktop<br/>(toasts, barra de tarefas)"]
+    DB[("emberzap-store<br/>chats.db")]
+    OS["emberzap-desktop<br/>(toasts, barra de tarefas)"]
 
     UI -- "Command (canal mpsc)" --> WA
     WA -- "Event (EventSink)" --> UI
@@ -32,22 +31,22 @@ graph LR
     UI -- "Notification (NotifySink)" --> OS
 ```
 
-O workspace tem nove crates. Só uma delas, `ferrozap-core`, é conhecida por
+O workspace tem nove crates. Só uma delas, `emberzap-core`, é conhecida por
 todas; as outras dependem dela e não umas das outras (a exceção são os binários,
 que montam as peças):
 
 | Crate | Depende de | Responsabilidade |
 |---|---|---|
-| `ferrozap-core` | `tokio` (só `sync`) | modelo de domínio, `Command`/`Event`, trait `ChatStore` |
-| `ferrozap-store` | core, `rusqlite` | `SqliteChatStore`: o `ChatStore` em SQLite |
-| `ferrozap-wa` | core, media (`probe` da nota de voz), `whatsapp-rust`, `tokio` | backend de protocolo: traduz WhatsApp ⇄ contrato do core |
-| `ferrozap-ui` | core, `eframe`/`egui` | interface gráfica e o backend de demonstração |
-| `ferrozap-desktop` | core, `windows` | toasts, instância única, ícone, selo na barra de tarefas, pasta de dados |
-| `ferrozap-media` | core | áudio |
-| `ferrozap-tui` | core (+ store, wa, desktop com a feature `full`) | cliente de terminal |
-| `ferrozap-cli` | core, export (+ store, wa, desktop com a feature `full`) | automação e exportação |
-| `ferrozap-export` | core, `zip` | "Exportar conversa" (txt do WhatsApp, HTML, JSON, `.zip` com mídia), usado pela CLI e pelo app |
-| `ferrozap` (app) | todas as acima menos tui/cli/media | `main`: escolhe o backend (real ou `--demo`) e abre a janela |
+| `emberzap-core` | `tokio` (só `sync`) | modelo de domínio, `Command`/`Event`, trait `ChatStore` |
+| `emberzap-store` | core, `rusqlite` | `SqliteChatStore`: o `ChatStore` em SQLite |
+| `emberzap-wa` | core, media (`probe` da nota de voz), `whatsapp-rust`, `tokio` | backend de protocolo: traduz WhatsApp ⇄ contrato do core |
+| `emberzap-ui` | core, `eframe`/`egui` | interface gráfica e o backend de demonstração |
+| `emberzap-desktop` | core, `windows` | toasts, instância única, ícone, selo na barra de tarefas, pasta de dados |
+| `emberzap-media` | core | áudio |
+| `emberzap-tui` | core (+ store, wa, desktop com a feature `full`) | cliente de terminal |
+| `emberzap-cli` | core, export (+ store, wa, desktop com a feature `full`) | automação e exportação |
+| `emberzap-export` | core, `zip` | "Exportar conversa" (txt do WhatsApp, HTML, JSON, `.zip` com mídia), usado pela CLI e pelo app |
+| `emberzap` (app) | todas as acima menos tui/cli/media | `main`: escolhe o backend (real ou `--demo`) e abre a janela |
 
 Consequência prática: dá para trocar o armazenamento (outro banco, memória) ou
 o backend (demonstração, outro protocolo) sem tocar na interface, e a interface,
@@ -150,20 +149,20 @@ Estão documentadas na própria trait; as mais importantes:
 
 ```mermaid
 graph TB
-    main["main()<br/>thread principal"] -->|"ferrozap_ui::run (bloqueia)"| egui["loop do eframe/egui"]
-    egui -->|"make_backend(sink)"| spawn["ferrozap_wa::spawn"]
+    main["main()<br/>thread principal"] -->|"emberzap_ui::run (bloqueia)"| egui["loop do eframe/egui"]
+    egui -->|"make_backend(sink)"| spawn["emberzap_wa::spawn"]
     spawn --> bt["thread do backend<br/>runtime tokio"]
     bt --> blocking["spawn_blocking<br/>chamadas ao SQLite"]
     bt -->|"sink(Event)"| queue["fila de eventos da UI<br/>+ ctx.request_repaint()"]
     queue --> egui
-    notify["thread de notificações<br/>(ferrozap-desktop)"]
+    notify["thread de notificações<br/>(emberzap-desktop)"]
     egui -->|"NotifySink"| notify
 ```
 
 - **egui na thread principal.** O eframe precisa ser dono da thread principal
-  (o Windows entrega as mensagens da janela à thread que a criou). `ferrozap_ui::run`
+  (o Windows entrega as mensagens da janela à thread que a criou). `emberzap_ui::run`
   bloqueia até a janela fechar e, ao sair, envia `Command::Shutdown`.
-- **tokio na thread do backend.** `ferrozap-wa` cria o próprio runtime numa thread
+- **tokio na thread do backend.** `emberzap-wa` cria o próprio runtime numa thread
   dedicada. A interface não depende de tokio (o core só usa `tokio::sync::mpsc`,
   cujo `send` funciona fora de um runtime), e um travamento no protocolo não congela a janela.
 - **O `EventSink` pode ser chamado de qualquer thread.** O da interface enfileira
@@ -177,7 +176,7 @@ graph TB
 - **Leituras da interface são síncronas**, direto na thread principal: são
   consultas pequenas e indexadas. Se alguma ficar lenta, o lugar de otimizar é a
   consulta, não mover a leitura de thread.
-- **Notificações** têm uma thread própria em `ferrozap-desktop`: o `NotifySink` só
+- **Notificações** têm uma thread própria em `emberzap-desktop`: o `NotifySink` só
   enfileira, e a thread agrupa por conversa (no máximo um toast a cada 3 s por
   conversa) e fala com o WinRT.
 
@@ -259,7 +258,7 @@ A `whatsapp-rust` (feature `sqlite-storage`) guarda a sessão num SQLite própri
 pela crate `whatsapp-rust-sqlite-storage` (que usa `diesel`), e com isso depende
 do `libsqlite3-sys` **0.37**. O `libsqlite3-sys` declara
 `links = "sqlite3"`, e o Cargo só permite **um** pacote com o mesmo `links` no
-grafo inteiro: se o `ferrozap-store` usasse um `rusqlite` que puxa outro
+grafo inteiro: se o `emberzap-store` usasse um `rusqlite` que puxa outro
 `libsqlite3-sys`, a resolução de dependências falha. O `rusqlite` 0.39 é o que
 usa o `libsqlite3-sys` 0.37; os dois compartilham a mesma cópia do SQLite
 compilada (`bundled`).
@@ -270,7 +269,7 @@ compilada (`bundled`).
 ### `whatsapp-rust` sem as features padrão
 
 A feature padrão `simd` usa `portable_simd`, que só existe no Rust nightly. O
-`ferrozap-wa` liga explicitamente só o que precisa (`sqlite-storage`,
+`emberzap-wa` liga explicitamente só o que precisa (`sqlite-storage`,
 `tokio-transport`, `tokio-runtime`, `ureq-client`, `tokio-native`) para compilar
 no stable.
 
@@ -280,7 +279,7 @@ Para baixar uma mídia depois, o WhatsApp exige os dados do submessage original
 (URL/`direct_path`, `media_key`, hashes, tamanho, mime). Em vez de espelhar esses
 campos no modelo do core — que então teria de acompanhar o protocolo —,
 `Media.opaque` guarda o **submessage protobuf serializado**, que só o
-`ferrozap-wa` interpreta. O formato (1 byte de tag + protobuf, com o
+`emberzap-wa` interpreta. O formato (1 byte de tag + protobuf, com o
 `context_info` zerado) está documentado em `crates/wa/src/convert.rs`.
 
 Consequências: o core e o store tratam `opaque` como bytes (coluna `media_opaque
@@ -302,12 +301,12 @@ no alvo MSVC, e nos outros alvos não faz nada. O `.ico` é gerado por
 ### Notificações sem atalho obrigatório
 
 Um app Win32 não empacotado precisa de um AppUserModelID para mostrar toasts. O
-`ferrozap-desktop` registra o ID (`ferrozap.Desktop`) em
-`HKCU\Software\Classes\AppUserModelId\ferrozap.Desktop` (valores `DisplayName` e
-`IconUri`, este apontando para `%LOCALAPPDATA%\ferrozap\notification-icon.png`),
+`emberzap-desktop` registra o ID (`emberzap.Desktop`) em
+`HKCU\Software\Classes\AppUserModelId\emberzap.Desktop` (valores `DisplayName` e
+`IconUri`, este apontando para `%LOCALAPPDATA%\emberzap\notification-icon.png`),
 o que funciona sem instalador. O ID vem de
-`ferrozap_desktop::app_user_model_id("EmberZap")` (`EmberZap.Desktop`; era `ferrozap.Desktop`, apagado na inicialização porque o Windows guardava o nome antigo); se ele mudar, mude também o
-`AppUserModelID` em `packaging/ferrozap.iss`.
+`emberzap_desktop::app_user_model_id("EmberZap")` (`EmberZap.Desktop`; era `emberzap.Desktop`, apagado na inicialização porque o Windows guardava o nome antigo); se ele mudar, mude também o
+`AppUserModelID` em `packaging/emberzap.iss`.
 
 O instalador cria o atalho do Menu Iniciar com o **mesmo** ID
 (`System.AppUserModel.ID`) e, na desinstalação, apaga a chave acima. O processo
@@ -323,7 +322,7 @@ Selo de não lidas e botão piscando usam `ITaskbarList3`/`FlashWindowEx`
 
 Exemplo: **fixar/desafixar uma conversa** a partir do app.
 
-1. **Contrato (`ferrozap-core`)** — acrescente a variante em `Command`:
+1. **Contrato (`emberzap-core`)** — acrescente a variante em `Command`:
    ```rust
    /// Fixa ou desafixa a conversa em todos os aparelhos.
    SetPinned { chat: Jid, pinned: bool },
@@ -333,12 +332,12 @@ Exemplo: **fixar/desafixar uma conversa** a partir do app.
    compilação de todos os `match` exaustivos — é intencional: o compilador lista
    o que falta (backend real, demonstração da UI, demonstração da TUI).
 
-2. **Armazenamento (`ferrozap-store`)** — se precisou de coluna nova, acrescente
+2. **Armazenamento (`emberzap-store`)** — se precisou de coluna nova, acrescente
    uma **nova** entrada em `MIGRATIONS` (`ALTER TABLE …`), atualize as constantes
    de colunas e a leitura/escrita, e escreva o teste em `crates/store/src/tests.rs`.
    Para o exemplo nada muda: `patch_chat` com `ChatPatch { pinned: Some(true), .. }` já resolve.
 
-3. **Backend (`ferrozap-wa`)** — trate o comando no despacho de
+3. **Backend (`emberzap-wa`)** — trate o comando no despacho de
    `crates/wa/src/outbound.rs`: chame a `whatsapp-rust` (app state "pin"), e só
    depois do sucesso grave com `with_store(ctx, …patch_chat…)` e emita
    `Event::ChatsChanged`. Em erro, `ctx.error("Fixar conversa", err)` vira um
@@ -346,11 +345,11 @@ Exemplo: **fixar/desafixar uma conversa** a partir do app.
    Trate também o caminho de **entrada**: quando outro aparelho fixar a conversa,
    o evento de app state que chega deve aplicar o mesmo `patch_chat` e emitir o mesmo evento.
 
-4. **Demonstração** — implemente o comando nos backends falsos (`ferrozap-ui`
-   `demo`, `ferrozap-tui` `demo.rs`) gravando direto no store, para a funcionalidade
+4. **Demonstração** — implemente o comando nos backends falsos (`emberzap-ui`
+   `demo`, `emberzap-tui` `demo.rs`) gravando direto no store, para a funcionalidade
    poder ser testada sem conta.
 
-5. **Interface (`ferrozap-ui`, e TUI/CLI se fizer sentido)** — adicione a ação
+5. **Interface (`emberzap-ui`, e TUI/CLI se fizer sentido)** — adicione a ação
    (menu de contexto da conversa) que chama `env.send(Command::SetPinned { … })`.
    **Não** altere o estado local otimisticamente: a lista se reordena sozinha
    quando chegar o `ChatsChanged` e a lista for relida.
@@ -363,22 +362,22 @@ interface relê; se é passageiro (digitando, presença, QR), vai no evento.**
 
 ## Pastas em disco
 
-`ferrozap_desktop::data_dir()` → `%LOCALAPPDATA%\ferrozap` (Linux:
-`$XDG_DATA_HOME/ferrozap` ou `~/.local/share/ferrozap`):
+`emberzap_desktop::data_dir()` → `%LOCALAPPDATA%\emberzap` (Linux:
+`$XDG_DATA_HOME/emberzap` ou `~/.local/share/emberzap`):
 
 | Caminho | Quem grava | Conteúdo |
 |---|---|---|
-| `chats.db` | `ferrozap-store` | conversas, mensagens, reações, contatos |
-| `demo.db` | `ferrozap-store` (app com `--demo`) | dados falsos da demonstração |
-| `session.db` | `whatsapp-rust` (via `ferrozap-wa`) | chaves e estado do aparelho vinculado |
-| `media\` | `ferrozap-wa` | arquivos baixados e enviados |
-| `avatars\` | `ferrozap-wa` | fotos de perfil |
-| `notification-icon.png` | `ferrozap-desktop` | ícone dos toasts |
-| `logs\ferrozap.log` (+ `.1`…`.4`) | app Tauri (`logging.rs`) | log de diagnóstico, 5 MB por arquivo, JIDs/números mascarados |
+| `chats.db` | `emberzap-store` | conversas, mensagens, reações, contatos |
+| `demo.db` | `emberzap-store` (app com `--demo`) | dados falsos da demonstração |
+| `session.db` | `whatsapp-rust` (via `emberzap-wa`) | chaves e estado do aparelho vinculado |
+| `media\` | `emberzap-wa` | arquivos baixados e enviados |
+| `avatars\` | `emberzap-wa` | fotos de perfil |
+| `notification-icon.png` | `emberzap-desktop` | ícone dos toasts |
+| `logs\emberzap.log` (+ `.1`…`.4`) | app Tauri (`logging.rs`) | log de diagnóstico, 5 MB por arquivo, JIDs/números mascarados |
 | `stickers\favorites.json` | app Tauri (`stickers.rs`) | figurinhas favoritas (a lib não entrega as do celular) |
 
 O download automático de mídia segue as regras de `settings.json` (`autoDownload*`): o app
-cria um `ferrozap_wa::AutoDownload` (um `Arc<RwLock<..>>`) com elas, passa no `WaConfig` e o
+cria um `emberzap_wa::AutoDownload` (um `Arc<RwLock<..>>`) com elas, passa no `WaConfig` e o
 atualiza em cada `set_settings`; o backend decide em `crates/wa/src/autodownload.rs` só para
 mensagens novas (ao vivo ou da fila offline), nunca para o histórico. A mesma fila atende o
 `DownloadMedia` (sem repetir um download em andamento). Miniaturas que chegam só no CDN

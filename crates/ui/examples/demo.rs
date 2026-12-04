@@ -1,17 +1,17 @@
 //! Abre a interface com o backend de demonstração e um store em memória.
 //!
-//! `cargo run -p ferrozap-ui --example demo [-- --light]`
+//! `cargo run -p emberzap-ui --example demo [-- --light]`
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Result, anyhow};
-use ferrozap_core::{
+use emberzap_core::{
     Chat, ChatKind, ChatPatch, ChatStore, Contact, Message, MessageContent, MessageKey,
     MessageStatus, Notification,
 };
-use ferrozap_ui::{UiOptions, demo};
+use emberzap_ui::{UiOptions, demo};
 
 #[derive(Default)]
 struct Data {
@@ -249,7 +249,7 @@ impl ChatStore for MemoryStore {
         {
             message.reactions.retain(|r| r.sender != sender);
             if let Some(emoji) = emoji {
-                message.reactions.push(ferrozap_core::Reaction {
+                message.reactions.push(emberzap_core::Reaction {
                     sender: sender.to_owned(),
                     emoji: emoji.to_owned(),
                     ts,
@@ -296,13 +296,13 @@ fn main() -> Result<()> {
     let store: Arc<dyn ChatStore> = Arc::new(MemoryStore::default());
     let backend_store = Arc::clone(&store);
     let options = UiOptions {
-        title: "ferrozap (demonstração)".into(),
+        title: "emberzap (demonstração)".into(),
         dark,
         notify: Some(Arc::new(|n: Notification| {
             println!("[notificação] {} — {}", n.title, n.body);
         })),
     };
-    ferrozap_ui::run(
+    emberzap_ui::run(
         options,
         store,
         Box::new(move |sink| Ok(demo::spawn(backend_store, sink))),

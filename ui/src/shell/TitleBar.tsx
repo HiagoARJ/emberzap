@@ -1,6 +1,6 @@
 /**
  * Barra de título própria, no modelo do WhatsApp Desktop: faixa sólida de 36 px (a mesma cor do
- * trilho), ícone escolhido nas configurações + "ferrozap" à esquerda, botões da janela à direita.
+ * trilho), ícone escolhido nas configurações + "emberzap" à esquerda, botões da janela à direita.
  *
  * `data-tauri-drag-region="deep"`: o `drag.js` do Tauri sobe a árvore a partir do alvo e para no
  * primeiro elemento clicável, então os botões continuam recebendo o clique e o resto arrasta.

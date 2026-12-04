@@ -5,7 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { toast } from "sonner";
 import { IconAdd, IconCamera, IconClose, IconDelete, IconDocument, IconMedia, IconMic, IconCheck, IconSend, IconSticker } from "@/icons";
 import { errorMessage } from "@/lib/ipc";
-import type { Jid } from "@/lib/types";
+import type { Jid, Participant } from "@/lib/types";
+import { applyMentions, matchParticipants, mentionQueryAt, type MentionQuery } from "./mentions";
+import { MentionList } from "./MentionList";
 import { ACCEPT, attachFiles, pickNative, type PickKind } from "./attachments";
 import { backend } from "./backend";
 import { ExpressionPicker } from "./picker";
@@ -91,9 +93,54 @@ export function Composer({ jid }: { jid: Jid }) {
     el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
   }, [text, recording]);
 
-  const onChange = (value: string) => {
+  // Menções: só em grupo. A lista aparece ao digitar "@"; o que foi escolhido fica em `chosen`
+  // ("@Nome" → JID) até o envio trocar pelo número.
+  const isGroup = jid.endsWith("@g.us");
+  const [participants, setParticipants] = useState<Participant[] | null>(null);
+  const [mention, setMention] = useState<MentionQuery | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const chosen = useRef(new Map<string, Jid>());
+  const loadingParticipants = useRef(false);
+  const mentionItems = mention && participants ? matchParticipants(participants, mention.query).slice(0, 50) : [];
+  const mentionOpen = mentionItems.length > 0;
+
+  const syncMention = (value: string, caret: number | null) => {
+    if (!isGroup || caret === null || useChatStore.getState().editing) return setMention(null);
+    const q = mentionQueryAt(value, caret);
+    setMention(q);
+    setMentionIndex(0);
+    if (q && !participants && !loadingParticipants.current) {
+      loadingParticipants.current = true;
+      backend.api.groupParticipants(jid).then(
+        (list) => setParticipants(Array.isArray(list) ? list : []),
+        () => {
+          loadingParticipants.current = false;
+        },
+      );
+    }
+  };
+
+  const pickMention = (p: Participant) => {
+    const el = area.current;
+    if (!mention || !el) return;
+    const caret = el.selectionStart ?? text.length;
+    const label = p.name.startsWith("+") ? p.jid.split("@")[0]! : p.name;
+    const inserted = `@${label} `;
+    const next = text.slice(0, mention.start) + inserted + text.slice(caret);
+    chosen.current.set(label, p.jid);
+    setText(next);
+    setMention(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      const at = mention.start + inserted.length;
+      el.setSelectionRange(at, at);
+    });
+  };
+
+  const onChange = (value: string, caret?: number | null) => {
     setText(value);
     if (!useChatStore.getState().editing) typing.current?.input(value.trim().length > 0);
+    syncMention(value, caret ?? null);
   };
 
   const insertAtCaret = (s: string) => {
@@ -126,13 +173,16 @@ export function Composer({ jid }: { jid: Jid }) {
     if (!body) return;
     const quoted = s.reply?.key ?? null;
     const before = textRef.current;
+    const outgoing = applyMentions(body, chosen.current);
+    chosen.current.clear();
+    setMention(null);
     setText("");
     cancelReply();
     drafts.delete(jid);
     typing.current?.stop();
     expectOwnMessage();
     try {
-      await backend.api.sendText(jid, body, quoted);
+      await backend.api.sendText(jid, outgoing, quoted);
     } catch (e) {
       setText((cur) => (cur ? cur : before));
       toast.error("Não deu para enviar a mensagem", { description: errorMessage(e) });
@@ -153,6 +203,25 @@ export function Composer({ jid }: { jid: Jid }) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
+    // Lista de menções aberta: setas escolhem, Enter/Tab mencionam, Esc fecha.
+    if (mentionOpen) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        setMentionIndex((i) => (i + step + mentionItems.length) % mentionItems.length);
+        return;
+      }
+      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+        e.preventDefault();
+        pickMention(mentionItems[Math.min(mentionIndex, mentionItems.length - 1)]!);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMention(null);
+        return;
+      }
+    }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterToSend && !e.shiftKey))) {
       e.preventDefault();
       void submit();
@@ -192,6 +261,7 @@ export function Composer({ jid }: { jid: Jid }) {
 
   return (
     <footer className="fz-composer">
+      {mentionOpen && <MentionList items={mentionItems} active={Math.min(mentionIndex, mentionItems.length - 1)} onPick={pickMention} onHover={setMentionIndex} />}
       <div className="fz-composer-row">
         <div className={cx("fz-pill", (reply || editing) && "has-context", recording && "is-recording")}>
           <AnimatePresence initial={false}>
@@ -242,10 +312,18 @@ export function Composer({ jid }: { jid: Jid }) {
                     placeholder={editing ? "Editar mensagem" : "Digite uma mensagem"}
                     aria-label="Mensagem"
                     spellCheck
-                    onChange={(e) => onChange(e.target.value)}
+                    onChange={(e) => onChange(e.target.value, e.target.selectionStart)}
                     onKeyDown={onKeyDown}
                     onPaste={onPaste}
-                    onBlur={() => typing.current?.input(false)}
+                    onSelect={(e) => {
+                      // Cursor andou (clique, setas): reavalia o "@" sem perder a escolha atual.
+                      const q = isGroup ? mentionQueryAt(e.currentTarget.value, e.currentTarget.selectionStart ?? 0) : null;
+                      if (q?.start !== mention?.start || q?.query !== mention?.query) syncMention(e.currentTarget.value, e.currentTarget.selectionStart);
+                    }}
+                    onBlur={() => {
+                      typing.current?.input(false);
+                      setMention(null);
+                    }}
                   />
                 </div>
               </>

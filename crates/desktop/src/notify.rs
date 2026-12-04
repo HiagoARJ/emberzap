@@ -19,7 +19,7 @@ pub fn app_user_model_id(app_name: &str) -> String {
         .take(64)
         .collect();
     let base = if base.is_empty() {
-        "ferrozap".to_owned()
+        "emberzap".to_owned()
     } else {
         base
     };
@@ -80,7 +80,7 @@ mod windows_impl {
     use std::time::Instant;
 
     use anyhow::Context as _;
-    use ferrozap_core::{Notification, NotifySink};
+    use emberzap_core::{Notification, NotifySink};
     use windows::Data::Xml::Dom::XmlDocument;
     use windows::UI::Notifications::{
         NotificationSetting, ToastNotification, ToastNotificationManager, ToastNotifier,
@@ -105,7 +105,7 @@ mod windows_impl {
         let (tx, rx) = mpsc::channel::<Notification>();
         let app_name = app_name.to_owned();
         let spawned = std::thread::Builder::new()
-            .name("ferrozap-toast".into())
+            .name("emberzap-toast".into())
             .spawn(move || worker(&app_name, rx));
         if let Err(err) = spawned {
             log::warn!("não foi possível iniciar a thread de notificações: {err}");
@@ -267,9 +267,9 @@ mod tests {
 
     #[test]
     fn aumid_is_sanitized() {
-        assert_eq!(app_user_model_id("ferrozap"), "ferrozap.Desktop");
+        assert_eq!(app_user_model_id("emberzap"), "emberzap.Desktop");
         assert_eq!(app_user_model_id("Ferro Zap!"), "FerroZap.Desktop");
-        assert_eq!(app_user_model_id("çã"), "ferrozap.Desktop");
+        assert_eq!(app_user_model_id("çã"), "emberzap.Desktop");
     }
 
     #[test]

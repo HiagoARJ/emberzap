@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use ferrozap_core::{ChatStore, Command, CommandSender};
+use emberzap_core::{ChatStore, Command, CommandSender};
 
 use crate::theme::Theme;
 

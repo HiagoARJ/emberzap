@@ -14,7 +14,7 @@ use crate::{
 };
 
 fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("ferrozap-media-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("emberzap-media-{}-{name}", std::process::id()))
 }
 
 fn sine(rate: u32, freq: f32, secs: f32, amp: f32) -> Vec<f32> {
@@ -427,7 +427,7 @@ fn listed_output_device_opens() {
     }
 }
 
-/// Toca o aviso de verdade (faz barulho): `cargo test -p ferrozap-media -- --ignored`.
+/// Toca o aviso de verdade (faz barulho): `cargo test -p emberzap-media -- --ignored`.
 #[test]
 #[ignore]
 fn play_tone_audibly() {

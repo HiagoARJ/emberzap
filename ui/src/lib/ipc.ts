@@ -23,6 +23,7 @@ import type {
   Message,
   MessageInfo,
   MessageKey,
+  Participant,
   PickerMediaItem,
   PickerSource,
   PinnedMessage,
@@ -205,6 +206,8 @@ export const api = {
   getMessageInfo: (key: MessageKey) => call<MessageInfo>("get_message_info", { key }),
   /** Nomes dos participantes de cada grupo (legenda do "Encaminhar mensagem para"). */
   listGroupMembers: () => call<GroupMembers[]>("list_group_members"),
+  /** Participantes de um grupo, para a lista de menções ao digitar "@". */
+  groupParticipants: (chat: Jid) => call<Participant[]>("group_participants", { chat }),
   /** Listas de conversas. */
   listChatLists: () => call<ChatList[]>("list_chat_lists"),
   createChatList: (name: string, color: string | null) => call<ChatList>("create_chat_list", { name, color }),
@@ -242,7 +245,7 @@ export const api = {
   openPath: (path: string) => call<void>("open_path", { path }),
   /** Abre um link (`http(s)`/`mailto`) no navegador padrão. */
   openUrl: (url: string) => call<void>("open_url", { url }),
-  /** Abre `%LOCALAPPDATA%\ferrozap\logs` no Explorer (para mandar o log ao relatar um problema). */
+  /** Abre `%LOCALAPPDATA%\emberzap\logs` no Explorer (para mandar o log ao relatar um problema). */
   openLogsFolder: () => call<void>("open_logs_folder"),
   /** Mostra o arquivo selecionado no Explorer. */
   revealPath: (path: string) => call<void>("reveal_path", { path }),

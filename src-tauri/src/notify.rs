@@ -12,7 +12,7 @@
 //! - o chat não está silenciado, `settings.notifications` está ligado (e, em grupo,
 //!   `group_notifications`) e a janela está sem foco ou a conversa não é a ativa.
 //!
-//! Com o toast vai um som curto gerado pelo `ferrozap-media` (`message_sound` /
+//! Com o toast vai um som curto gerado pelo `emberzap-media` (`message_sound` /
 //! `group_sound`), no máximo um por lote. Reações às mensagens da conta chegam por
 //! `Signal::Reaction` e seguem as mesmas regras, com `reaction_notifications`.
 //!
@@ -24,8 +24,8 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ferrozap_core::{ChatKind, ChatStore, MessageContent, MessageKey};
-use ferrozap_media::Tone;
+use emberzap_core::{ChatKind, ChatStore, MessageContent, MessageKey};
+use emberzap_media::Tone;
 use tauri::{AppHandle, Manager};
 
 use crate::convert::Resolver;
@@ -53,7 +53,7 @@ impl Watcher {
     pub fn spawn(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
         let spawned = std::thread::Builder::new()
-            .name("ferrozap-notify".into())
+            .name("emberzap-notify".into())
             .spawn(move || run(&app, &rx));
         if let Err(err) = spawned {
             log::warn!("sem thread de notificações: {err}");
@@ -109,7 +109,7 @@ fn run(app: &AppHandle, rx: &mpsc::Receiver<Signal>) {
             continue;
         }
         let is_online = matches!(*lock(&state.connection), dto::ConnectionState::Online);
-        let candidates: Vec<ferrozap_core::Chat> = if all {
+        let candidates: Vec<emberzap_core::Chat> = if all {
             state.store.list_chats().unwrap_or_default()
         } else {
             chats
@@ -138,7 +138,7 @@ fn run(app: &AppHandle, rx: &mpsc::Receiver<Signal>) {
         }
         if let Some(tone) = tone {
             let device = state.settings().output_device;
-            if let Err(e) = ferrozap_media::play_tone(device.as_deref(), tone) {
+            if let Err(e) = emberzap_media::play_tone(device.as_deref(), tone) {
                 log::debug!("som da notificação não tocou: {e:#}");
             }
         }
@@ -158,7 +158,7 @@ fn sound_for(state: &AppState, kind: ChatKind) -> Option<Tone> {
 /// Conversa que pode notificar agora: notificações ligadas, grupo permitido, sem silêncio e
 /// fora da conversa que está sendo lida (aberta, com a janela em foco, visível e não
 /// minimizada). Minimizar ou trocar de janela conta como sair da conversa.
-fn may_notify(app: &AppHandle, state: &AppState, chat: &ferrozap_core::Chat) -> bool {
+fn may_notify(app: &AppHandle, state: &AppState, chat: &emberzap_core::Chat) -> bool {
     // Atualizações de canal não notificam, como no WhatsApp (só contam como não lidas).
     if matches!(chat.kind, ChatKind::Newsletter | ChatKind::Broadcast) {
         return false;
@@ -238,7 +238,7 @@ fn now() -> i64 {
 fn decide(
     app: &AppHandle,
     state: &AppState,
-    chat: &ferrozap_core::Chat,
+    chat: &emberzap_core::Chat,
     seen: &mut Seen,
 ) -> Option<Toast> {
     let settings = state.settings();
@@ -284,7 +284,7 @@ fn decide(
 /// quando a mensagem é do próprio grupo (avisos de comunidade chegam com o jid do grupo).
 fn group_sender(
     resolver: &mut Resolver,
-    chat: &ferrozap_core::Chat,
+    chat: &emberzap_core::Chat,
     sender: &str,
     push_name: Option<&str>,
 ) -> Option<String> {

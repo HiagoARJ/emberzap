@@ -1,12 +1,12 @@
 //! Janela mínima só com o painel de conversa, sobre um armazenamento em
 //! memória com mensagens de todos os tipos e um "backend" que ecoa comandos.
 //!
-//! `cargo run -p ferrozap-ui --example conversation`
+//! `cargo run -p emberzap-ui --example conversation`
 //! F2 alterna entre o grupo e a conversa direta.
 //!
-//! Para conferir o layout sem mexer no mouse/teclado: `FERROZAP_CHAT=direta`
-//! abre a conversa direta, `FERROZAP_THEME=claro` usa o tema claro e
-//! `FERROZAP_SHOT=arquivo.png` salva uma captura da janela depois de alguns
+//! Para conferir o layout sem mexer no mouse/teclado: `EMBERZAP_CHAT=direta`
+//! abre a conversa direta, `EMBERZAP_THEME=claro` usa o tema claro e
+//! `EMBERZAP_SHOT=arquivo.png` salva uma captura da janela depois de alguns
 //! quadros e fecha.
 
 use std::collections::HashMap;
@@ -18,14 +18,14 @@ use std::time::Duration;
 
 use anyhow::Result;
 use eframe::egui;
-use ferrozap_core::{
+use emberzap_core::{
     Chat, ChatActivity, ChatKind, ChatPatch, ChatStore, Command, CommandReceiver, CommandSender,
     Contact, Event, Media, MediaKind, Message, MessageContent, MessageKey, MessageStatus, Quoted,
     Reaction,
 };
-use ferrozap_ui::conversation::ConversationView;
-use ferrozap_ui::env::Env;
-use ferrozap_ui::theme::Theme;
+use emberzap_ui::conversation::ConversationView;
+use emberzap_ui::env::Env;
+use emberzap_ui::theme::Theme;
 
 const ME: &str = "5511900000000@s.whatsapp.net";
 const GROUP: &str = "120363000000000001@g.us";
@@ -36,7 +36,7 @@ const DIEGO: &str = "5521944444444@s.whatsapp.net";
 
 fn main() -> eframe::Result<()> {
     let store = Arc::new(MemStore::default());
-    let files = std::env::temp_dir().join("ferrozap-example");
+    let files = std::env::temp_dir().join("emberzap-example");
     let _ = std::fs::create_dir_all(&files);
     seed(&store, &files);
 
@@ -53,20 +53,20 @@ fn main() -> eframe::Result<()> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ferrozap — conversa")
+            .with_title("emberzap — conversa")
             .with_inner_size([880.0, 760.0])
             .with_position([40.0, 40.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "ferrozap-conversation-example",
+        "emberzap-conversation-example",
         options,
         Box::new(move |cc| {
             if let Ok(mut slot) = ctx_slot.lock() {
                 *slot = Some(cc.egui_ctx.clone());
             }
             install_fonts(&cc.egui_ctx);
-            let light = std::env::var("FERROZAP_THEME").as_deref() == Ok("claro");
+            let light = std::env::var("EMBERZAP_THEME").as_deref() == Ok("claro");
             let (theme, egui_theme) = if light {
                 (Theme::light(), egui::Theme::Light)
             } else {
@@ -80,7 +80,7 @@ fn main() -> eframe::Result<()> {
                 theme,
             };
             let mut view = ConversationView::new();
-            let current = match std::env::var("FERROZAP_CHAT").as_deref() {
+            let current = match std::env::var("EMBERZAP_CHAT").as_deref() {
                 Ok("direta") => ANA,
                 _ => GROUP,
             };
@@ -93,7 +93,7 @@ fn main() -> eframe::Result<()> {
                 events: event_rx,
                 current,
                 frames: 0,
-                shot: std::env::var_os("FERROZAP_SHOT").map(PathBuf::from),
+                shot: std::env::var_os("EMBERZAP_SHOT").map(PathBuf::from),
                 shot_saved: Arc::default(),
             }))
         }),

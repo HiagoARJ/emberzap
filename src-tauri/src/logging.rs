@@ -1,5 +1,5 @@
-//! Log em arquivo para diagnóstico: `%LOCALAPPDATA%\ferrozap\logs\ferrozap.log`, com rotação
-//! (o atual mais `ferrozap.1.log`…`ferrozap.4.log`, até 5 MB cada).
+//! Log em arquivo para diagnóstico: `%LOCALAPPDATA%\emberzap\logs\emberzap.log`, com rotação
+//! (o atual mais `emberzap.1.log`…`emberzap.4.log`, até 5 MB cada).
 //!
 //! Nível `info` por padrão; `RUST_LOG` vale como no `env_logger`. Em debug a saída também vai
 //! para o console. Nenhum log carrega texto de mensagem (é regra de quem escreve o log); aqui
@@ -9,7 +9,7 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const FILE_NAME: &str = "ferrozap";
+const FILE_NAME: &str = "emberzap";
 const MAX_BYTES: u64 = 5 * 1024 * 1024;
 /// Arquivos guardados, contando o atual.
 const KEEP: usize = 5;
@@ -17,7 +17,7 @@ const KEEP: usize = 5;
 const MIN_PHONE_DIGITS: usize = 10;
 
 pub fn logs_dir() -> anyhow::Result<PathBuf> {
-    Ok(ferrozap_desktop::data_dir()?.join("logs"))
+    Ok(emberzap_desktop::data_dir()?.join("logs"))
 }
 
 /// Liga o logger global. Sem pasta de dados (raro) fica só o console.
@@ -64,7 +64,7 @@ pub fn init() {
         log::error!("pânico: {info}");
         previous(info);
     }));
-    log::info!("ferrozap {} iniciando", env!("CARGO_PKG_VERSION"));
+    log::info!("emberzap {} iniciando", env!("CARGO_PKG_VERSION"));
 }
 
 /// Abre a pasta dos logs no Explorer (Ajuda › relatar um problema).
@@ -176,7 +176,7 @@ impl RotatingFile {
         Ok(())
     }
 
-    /// `ferrozap.log` → `.1.log` → … → `.4.log`; o mais velho é apagado.
+    /// `emberzap.log` → `.1.log` → … → `.4.log`; o mais velho é apagado.
     fn rotate(&mut self) {
         self.file = None;
         let _ = std::fs::remove_file(self.path(KEEP - 1));
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn rotation_keeps_five_files() {
-        let dir = std::env::temp_dir().join(format!("ferrozap-logs-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-logs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut file = RotatingFile::open_with(dir.clone(), 100).unwrap();
         for i in 0..40 {
@@ -319,18 +319,18 @@ mod tests {
         assert_eq!(
             names,
             [
-                "ferrozap.1.log",
-                "ferrozap.2.log",
-                "ferrozap.3.log",
-                "ferrozap.4.log",
-                "ferrozap.log"
+                "emberzap.1.log",
+                "emberzap.2.log",
+                "emberzap.3.log",
+                "emberzap.4.log",
+                "emberzap.log"
             ]
         );
         for name in &names {
             let len = std::fs::metadata(dir.join(name)).unwrap().len();
             assert!(len <= 100, "{name}: {len}");
         }
-        let current = std::fs::read_to_string(dir.join("ferrozap.log")).unwrap();
+        let current = std::fs::read_to_string(dir.join("emberzap.log")).unwrap();
         assert!(current.contains("linha 0039"));
         let _ = std::fs::remove_dir_all(dir);
     }

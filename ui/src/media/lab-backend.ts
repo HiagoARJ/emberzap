@@ -142,7 +142,7 @@ export function buildLabSources(n: number, now = Math.floor(Date.now() / 1000), 
           caption: r() < 0.12 ? ["Olha isso!", "Saudade 🥹", "Hoje cedo", "kkkkkk", "Ficou lindo"][Math.floor(r() * 5)]! : null,
           thumbnail: kind === "sticker" ? null : pic,
           localUrl: kind === "sticker" ? STICKERS[i % STICKERS.length]! : downloaded ? full : null,
-          localPath: downloaded ? `C:\\Users\\voce\\Downloads\\ferrozap\\IMG-${i}.jpg` : null,
+          localPath: downloaded ? `C:\\Users\\voce\\Downloads\\emberzap\\IMG-${i}.jpg` : null,
         }),
       },
       i,
@@ -153,7 +153,7 @@ export function buildLabSources(n: number, now = Math.floor(Date.now() / 1000), 
   for (let i = 0; i < extra; i++) {
     const [fileName, mime, size] = DOCS[i % DOCS.length]!;
     const downloaded = r() < 0.4;
-    add({ type: "media", media: media("document", { fileName, mime, size: Math.round(size * (0.6 + r() * 0.8)), localPath: downloaded ? `C:\\Users\\voce\\Downloads\\ferrozap\\${fileName}` : null }) }, i, extra);
+    add({ type: "media", media: media("document", { fileName, mime, size: Math.round(size * (0.6 + r() * 0.8)), localPath: downloaded ? `C:\\Users\\voce\\Downloads\\emberzap\\${fileName}` : null }) }, i, extra);
     const [, text] = LINKS[i % LINKS.length]!;
     add({ type: "text", text }, i, extra);
   }
@@ -199,7 +199,7 @@ export function labBackend(sources: GallerySource[], latencyMs: number): Gallery
             emit({ type: "mediaFailed", key, message: "O arquivo não está mais disponível no servidor." });
             return;
           }
-          md.localPath = `C:\\Users\\voce\\Downloads\\ferrozap\\${md.fileName ?? key.id}`;
+          md.localPath = `C:\\Users\\voce\\Downloads\\emberzap\\${md.fileName ?? key.id}`;
           md.localUrl = md.kind === "image" ? md.thumbnail : md.kind === "document" ? null : md.thumbnail;
           if (md.kind === "video" || md.kind === "gif") md.localUrl = null; // sem vídeo de verdade no laboratório
           emit({ type: "mediaDownloaded", key, localPath: md.localPath, localUrl: md.localUrl ?? "" });

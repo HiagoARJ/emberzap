@@ -3,19 +3,19 @@
 //! Sem microfone, gera um tom WAV de 3 s e toca esse arquivo, para ainda exercitar o player.
 //! Nunca espera entrada do teclado; tudo tem prazo.
 //!
-//! `cargo run -p ferrozap-media --example record_play [-- caminho-de-saida.ogg]`
+//! `cargo run -p emberzap-media --example record_play [-- caminho-de-saida.ogg]`
 
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use ferrozap_media::{Player, Recorder, probe};
+use emberzap_media::{Player, Recorder, probe};
 
 fn main() -> anyhow::Result<()> {
     let out = std::env::args()
         .nth(1)
         .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("ferrozap-record_play.ogg"));
+        .unwrap_or_else(|| std::env::temp_dir().join("emberzap-record_play.ogg"));
 
     let t_open = Instant::now();
     let to_play = match Recorder::start() {
@@ -47,7 +47,7 @@ fn main() -> anyhow::Result<()> {
         }
         Err(e) => {
             println!("[gravação] indisponível: {e:#}");
-            let tone = std::env::temp_dir().join("ferrozap-record_play-tone.wav");
+            let tone = std::env::temp_dir().join("emberzap-record_play-tone.wav");
             write_tone_wav(&tone, 3.0)?;
             println!("[gravação] usando tom sintético {}", tone.display());
             tone

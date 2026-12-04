@@ -16,7 +16,7 @@ pub(crate) fn object_name(app_id: &str) -> String {
         .map(|c| if c == '\\' { '_' } else { c })
         .take(200)
         .collect();
-    format!(r"Local\ferrozap-instance-{id}")
+    format!(r"Local\emberzap-instance-{id}")
 }
 
 #[cfg(not(windows))]
@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn object_name_has_no_extra_backslashes() {
-        assert_eq!(object_name(r"a\b"), r"Local\ferrozap-instance-a_b");
+        assert_eq!(object_name(r"a\b"), r"Local\emberzap-instance-a_b");
     }
 
     #[test]

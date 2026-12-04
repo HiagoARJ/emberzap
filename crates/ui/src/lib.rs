@@ -1,4 +1,4 @@
-//! Interface gráfica do ferrozap (egui/eframe).
+//! Interface gráfica do EmberZap (egui/eframe).
 
 mod app;
 pub mod avatar;
@@ -15,7 +15,7 @@ mod visuals;
 
 use std::sync::{Arc, Mutex};
 
-use ferrozap_core::{ChatStore, Command, CommandSender, EventSink, NotifySink};
+use emberzap_core::{ChatStore, Command, CommandSender, EventSink, NotifySink};
 
 pub struct UiOptions {
     pub title: String,
@@ -36,7 +36,7 @@ pub fn run(
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(options.title.clone())
-            .with_app_id("ferrozap")
+            .with_app_id("emberzap")
             .with_inner_size([1040.0, 640.0])
             .with_min_inner_size([760.0, 480.0]),
         ..Default::default()
@@ -52,7 +52,7 @@ pub fn run(
         &title,
         native_options,
         Box::new(move |cc| {
-            let app = app::FerrozapApp::new(cc, options, store, make_backend)?;
+            let app = app::EmberZapApp::new(cc, options, store, make_backend)?;
             if let Ok(mut slot) = commands_for_app.lock() {
                 *slot = Some(app.command_sender());
             }

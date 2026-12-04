@@ -39,7 +39,7 @@ function optional<P extends object>(mods: Record<string, Loader>, name: string, 
       const C = m[name] as ComponentType<P> | undefined;
       return { default: C ?? Fallback };
     } catch (e) {
-      console.warn(`ferrozap: não deu para carregar ${name}`, e);
+      console.warn(`emberzap: não deu para carregar ${name}`, e);
       return { default: Fallback };
     }
   });

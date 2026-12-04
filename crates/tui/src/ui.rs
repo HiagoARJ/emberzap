@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, FixedOffset};
-use ferrozap_core::{
+use emberzap_core::{
     ChatActivity, ChatKind, ConnectionState, MediaKind, Message, MessageContent, MessageStatus,
 };
 use ratatui::Frame;
@@ -301,7 +301,7 @@ fn conversation_title(app: &App, open: &OpenChat, now: &DateTime<FixedOffset>) -
 
 fn draw_conversation(frame: &mut Frame, app: &mut App, area: Rect, now: &DateTime<FixedOffset>) {
     let Some(open) = app.open.as_ref() else {
-        let block = panel(Line::from(" ferrozap "), false);
+        let block = panel(Line::from(" emberzap "), false);
         let inner = block.inner(area);
         frame.render_widget(block, area);
         let lines = vec![
@@ -507,7 +507,7 @@ pub fn message_lines(
                 .name_of(&message.sender)
                 .map(str::to_owned)
                 .or_else(|| message.sender_name.clone())
-                .unwrap_or_else(|| format!("+{}", ferrozap_core::jid_user(&message.sender)));
+                .unwrap_or_else(|| format!("+{}", emberzap_core::jid_user(&message.sender)));
             (name, sender_color(&message.sender))
         };
         let mut header = vec![
@@ -535,7 +535,7 @@ pub fn message_lines(
         };
         if let Some(quoted) = &message.quoted {
             let who = open.name_of(&quoted.sender).map_or_else(
-                || format!("+{}", ferrozap_core::jid_user(&quoted.sender)),
+                || format!("+{}", emberzap_core::jid_user(&quoted.sender)),
                 str::to_owned,
             );
             let who = if open
@@ -701,7 +701,7 @@ fn draw_pairing(frame: &mut Frame, app: &App, area: Rect) {
         ConnectionState::WaitingForQr { code, .. } => {
             info.extend([
                 Line::from(Span::styled(
-                    "Conecte o ferrozap ao seu WhatsApp",
+                    "Conecte o EmberZap ao seu WhatsApp",
                     Style::new().bold(),
                 )),
                 Line::from(""),
@@ -1047,7 +1047,7 @@ pub(crate) mod tests {
     #[test]
     fn pairing_screen_draws_qr() {
         let (mut app, _rx) = test_app();
-        app.handle_event(ferrozap_core::Event::Connection(
+        app.handle_event(emberzap_core::Event::Connection(
             ConnectionState::WaitingForQr {
                 code: "2@abc,def,ghi".into(),
                 expires_in_secs: 60,

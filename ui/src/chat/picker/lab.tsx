@@ -49,7 +49,7 @@ const pushLog = (s: string) => {
 installPickerBackend({
   native: false,
   // `&create=1`: "escolhe" uma imagem fictícia sem abrir o seletor de arquivos.
-  pickImage: q.has("create") ? async () => ({ path: "C:\\Temp\\ferrozap\\foto.png", preview: stickerSvg(77, false) }) : undefined,
+  pickImage: q.has("create") ? async () => ({ path: "C:\\Temp\\emberzap\\foto.png", preview: stickerSvg(77, false) }) : undefined,
   onBackendEvent: async (h) => {
     handlers.add(h);
     return () => handlers.delete(h);
@@ -69,20 +69,20 @@ installPickerBackend({
     sendMedia: async (_chat: Jid, path: string, kind: MediaKind) => {
       pushLog(`sendMedia ${kind} ${path}`);
     },
-    saveTemp: async (fileName: string) => `C:\\Temp\\ferrozap\\${fileName}`,
+    saveTemp: async (fileName: string) => `C:\\Temp\\emberzap\\${fileName}`,
     prepareStickerSound: async (sourcePath: string) => {
       pushLog(`som da figurinha de ${sourcePath}`);
-      return { path: `C:\\Temp\\ferrozap\\som.ogg`, durationSecs: 4, waveform: [] };
+      return { path: `C:\\Temp\\emberzap\\som.ogg`, durationSecs: 4, waveform: [] };
     },
     sendSoundSticker: async (_chat: Jid, path: string, sound: string) => {
       pushLog(`figurinha com som ${path} + ${sound}`);
     },
     pickerStickerAudio: async (id: string) => {
       pushLog(`ouvir ${id}`);
-      return `C:\\Temp\\ferrozap\\${id}.ogg`;
+      return `C:\\Temp\\emberzap\\${id}.ogg`;
     },
     voiceStart: async () => pushLog("gravando"),
-    voiceStopKeep: async () => ({ path: `C:\\Temp\\ferrozap\\voz.ogg`, durationSecs: 3, waveform: [] }),
+    voiceStopKeep: async () => ({ path: `C:\\Temp\\emberzap\\voz.ogg`, durationSecs: 3, waveform: [] }),
     audioPlay: async (path: string) => pushLog(`tocar ${path}`),
     audioStop: async () => undefined,
   },

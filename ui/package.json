@@ -1,9 +1,9 @@
 {
-  "name": "ferrozap-ui",
+  "name": "emberzap-ui",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Interface do ferrozap (React 19 + Vite + Tailwind 4 + Motion).",
+  "description": "Interface do emberzap (React 19 + Vite + Tailwind 4 + Motion).",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

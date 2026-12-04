@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use ferrozap_core::{self as core, ChannelCommand, Command, parse_channel_link};
+use emberzap_core::{self as core, ChannelCommand, Command, parse_channel_link};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 

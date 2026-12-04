@@ -1,4 +1,4 @@
-//! Conversão entre os tipos do protocolo e o modelo do ferrozap.
+//! Conversão entre os tipos do protocolo e o modelo do emberzap.
 //!
 //! Tudo aqui é puro: nenhum acesso a rede ou armazenamento. JIDs que saem
 //! daqui (remetente da citação, participante da chave alvo) vêm crus, como
@@ -24,7 +24,7 @@
 //! `file_length`, `mimetype`) ficam intactos.
 
 use anyhow::{Context, Result, bail};
-use ferrozap_core::{
+use emberzap_core::{
     LinkPreview, Media, MediaKind, MessageContent, MessageStatus, Quoted, first_url, jid_user,
 };
 use whatsapp_rust::buffa::{Message as _, MessageField};
@@ -1420,7 +1420,7 @@ mod tests {
 
     #[test]
     fn stubs() {
-        let name = |jid: &str| format!("+{}", ferrozap_core::jid_user(jid));
+        let name = |jid: &str| format!("+{}", emberzap_core::jid_user(jid));
         assert_eq!(
             stub_content(StubType::REVOKE, &[], &name),
             Some(MessageContent::Revoked)

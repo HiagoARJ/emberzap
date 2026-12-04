@@ -111,7 +111,7 @@ impl Player {
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let worker_shared = shared.clone();
         let worker = thread::Builder::new()
-            .name("ferrozap-player".into())
+            .name("emberzap-player".into())
             .spawn(move || worker_main(worker_shared, device, rx, ready_tx))
             .context("criando thread do player")?;
         match ready_rx.recv() {

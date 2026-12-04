@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Instant;
 
 use egui::{CornerRadius, Frame, Id, Margin, RichText, Sense, Ui, vec2};
-use ferrozap_core::{
+use emberzap_core::{
     ChatStore, Command, CommandSender, ConnectionState, Event, EventSink, Jid, MessageContent,
     Notification, NotifySink,
 };
@@ -24,7 +24,7 @@ use crate::{UiOptions, avatar, fonts, format, visuals};
 /// vêm do histórico e não geram notificação.
 const NOTIFY_GRACE_SECS: i64 = 10;
 
-pub struct FerrozapApp {
+pub struct EmberZapApp {
     env: Env,
     events: Receiver<Event>,
     notify: Option<NotifySink>,
@@ -46,7 +46,7 @@ pub struct FerrozapApp {
     was_focused: bool,
 }
 
-impl FerrozapApp {
+impl EmberZapApp {
     pub fn new(
         cc: &eframe::CreationContext<'_>,
         options: UiOptions,
@@ -369,7 +369,7 @@ impl FerrozapApp {
                 ui.add_space(8.0);
                 ui.label(
                     RichText::new(
-                        "Este computador será desconectado do WhatsApp. Para usar o ferrozap \
+                        "Este computador será desconectado do WhatsApp. Para usar o EmberZap \
                          de novo será preciso escanear o QR code.",
                     )
                     .color(theme.text_muted),
@@ -421,7 +421,7 @@ enum Screen {
     Main,
 }
 
-impl eframe::App for FerrozapApp {
+impl eframe::App for EmberZapApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.drain_events(&ctx);

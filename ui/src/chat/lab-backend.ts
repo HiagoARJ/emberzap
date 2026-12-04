@@ -84,7 +84,7 @@ function mediaExtras(seed: MockChatSeed, now: number): Message[] {
       height: h,
       size: 180_000 + i * 37_000,
       thumbnail: photoSvg(scene, Math.round(w / 14), Math.round(h / 14), 40 + i),
-      localPath: downloaded ? `C:\\Users\\voce\\AppData\\Local\\ferrozap\\media\\IMG-ALB-${i}.jpg` : null,
+      localPath: downloaded ? `C:\\Users\\voce\\AppData\\Local\\emberzap\\media\\IMG-ALB-${i}.jpg` : null,
       localUrl: downloaded ? photoSvg(scene, w / 2, h / 2, 40 + i) : null,
       ...over,
     });
@@ -94,15 +94,15 @@ function mediaExtras(seed: MockChatSeed, now: number): Message[] {
   // Figurinha sem miniatura nem arquivo, e uma com miniatura inválida (bytes que não são imagem).
   add(them, 16, blankMedia({ kind: "sticker", mime: "image/webp", size: 21_000, width: 512, height: 512 }));
   add(them, 15.5, blankMedia({ kind: "sticker", mime: "image/webp", width: 512, height: 512, thumbnail: "data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=" }));
-  add(them, 15, blankMedia({ kind: "sticker", mime: "image/webp", width: 512, height: 512, thumbnail: labSticker(3), localUrl: labSticker(3), localPath: "C:\\Users\\voce\\AppData\\Local\\ferrozap\\media\\STK-9.webp" }));
+  add(them, 15, blankMedia({ kind: "sticker", mime: "image/webp", width: 512, height: 512, thumbnail: labSticker(3), localUrl: labSticker(3), localPath: "C:\\Users\\voce\\AppData\\Local\\emberzap\\media\\STK-9.webp" }));
   // Foto com miniatura inválida (o caso da captura do usuário) e sem miniatura.
   add(them, 14, blankMedia({ width: 1280, height: 960, size: 936_960, thumbnail: "data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=" }));
   add(me, 13.5, blankMedia({ width: 960, height: 1280, size: 512_000 }));
   // Álbum de 2 e de 3 (próprios).
   add(me, 12, pic(7, true), "read");
   add(me, 11.8, pic(8, true), "read");
-  add(them, 11, blankMedia({ kind: "voice", mime: "audio/ogg; codecs=opus", durationSecs: 9, size: 15_000, waveform: Array.from({ length: 64 }, (_, i) => Math.round(20 + 70 * Math.abs(Math.sin(i / 4)))), localPath: "C:\\Users\\voce\\AppData\\Local\\ferrozap\\media\\PTT-OUVIDA.ogg" }), "played");
-  add(me, 10, blankMedia({ kind: "voice", mime: "audio/ogg; codecs=opus", durationSecs: 21, size: 33_000, waveform: Array.from({ length: 64 }, (_, i) => Math.round(15 + 60 * Math.abs(Math.cos(i / 5)))), localPath: "C:\\Users\\voce\\AppData\\Local\\ferrozap\\media\\PTT-MINHA.ogg" }), "played");
+  add(them, 11, blankMedia({ kind: "voice", mime: "audio/ogg; codecs=opus", durationSecs: 9, size: 15_000, waveform: Array.from({ length: 64 }, (_, i) => Math.round(20 + 70 * Math.abs(Math.sin(i / 4)))), localPath: "C:\\Users\\voce\\AppData\\Local\\emberzap\\media\\PTT-OUVIDA.ogg" }), "played");
+  add(me, 10, blankMedia({ kind: "voice", mime: "audio/ogg; codecs=opus", durationSecs: 21, size: 33_000, waveform: Array.from({ length: 64 }, (_, i) => Math.round(15 + 60 * Math.abs(Math.cos(i / 5)))), localPath: "C:\\Users\\voce\\AppData\\Local\\emberzap\\media\\PTT-MINHA.ogg" }), "played");
   for (let i = 0; i < 3; i++) add(me, 8 - i * 0.2, pic(10 + i, i !== 1), "delivered");
   // Documentos (cartão com "Baixar"/"Abrir"): um não baixado, de nome longo, e um baixado.
   add(them, 6, blankMedia({ kind: "document", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName: "Planilha de gastos do condomínio — novembro de 2026 (versão final).xlsx", size: 8_200 }));
@@ -284,6 +284,13 @@ const labApi: Partial<Api> = {
     emit({ type: "messagesChanged", chat: key.chat });
   },
   messageStickerFavorite: async () => null,
+  groupParticipants: async (jid: Jid) => {
+    const seen = new Map<Jid, string>();
+    for (const m of messagesOf(jid)) if (!m.key.fromMe && m.senderName) seen.set(m.sender, m.senderName);
+    // Um membro só com nome de perfil, para a lista mostrar o "~Nome".
+    seen.set("5511900002222@s.whatsapp.net", "Tiago Moreira");
+    return [...seen].map(([pjid, name], i) => ({ jid: pjid, name, pushName: i === 0 ? "Tiago" : null, saved: i !== seen.size - 1 }));
+  },
   getChat: async (jid: Jid): Promise<Chat | null> => {
     const seed = seedFor(jid);
     if (!seed) return null;
@@ -359,7 +366,7 @@ const labApi: Partial<Api> = {
         return;
       }
       const ext = media.kind === "voice" || media.kind === "audio" ? "ogg" : media.kind === "sticker" ? "webp" : media.kind === "document" ? "bin" : "jpg";
-      const localPath = `C:\\Users\\voce\\AppData\\Local\\ferrozap\\media\\${media.fileName ?? `${key.id}.${ext}`}`;
+      const localPath = `C:\\Users\\voce\\AppData\\Local\\emberzap\\media\\${media.fileName ?? `${key.id}.${ext}`}`;
       const seedN = [...key.id].reduce((a, c) => a + c.charCodeAt(0), 0);
       const localUrl =
         media.kind === "image"
@@ -383,7 +390,7 @@ const labApi: Partial<Api> = {
   openPath: async (path) => notify(`openPath(${path})`),
   revealPath: async (path) => notify(`revealPath(${path})`),
   saveTemp: async (fileName, b64) => {
-    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\ferrozap\\${Date.now()}-${fileName}`;
+    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\emberzap\\${Date.now()}-${fileName}`;
     temp.set(path, `data:${mimeOf(fileName)};base64,${b64}`);
     return path;
   },
@@ -393,7 +400,7 @@ const labApi: Partial<Api> = {
     recTimer = null;
     const secs = Math.max(1, Math.round((Date.now() - recStart) / 1000));
     if (!chat) return null;
-    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\ferrozap\\voz-${Date.now()}.ogg`;
+    const path = `C:\\Users\\voce\\AppData\\Local\\Temp\\emberzap\\voz-${Date.now()}.ogg`;
     const waveform = Array.from({ length: 64 }, (_, i) => Math.round((recLevels[Math.floor((i * recLevels.length) / 64)] ?? 0.3) * 100));
     pushOwn(chat, { type: "media", media: { kind: "voice", mime: "audio/ogg", fileName: null, size: secs * 1800, caption: null, durationSecs: secs, width: null, height: null, thumbnail: null, localPath: path, localUrl: null, waveform } }, null);
     return { path, durationSecs: secs, waveform };

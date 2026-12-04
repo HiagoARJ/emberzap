@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use ferrozap_core::{
+use emberzap_core::{
     ChatKind, ChatPatch, Contact, Event, Message, MessageContent, MessageKey, MessageStatus,
     Reaction,
 };

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
-use ferrozap_core::MediaKind;
+use emberzap_core::MediaKind;
 
 const TEMPLATE: &str = "\
 {before-help}{about-with-newline}
@@ -25,9 +25,9 @@ const CONNECTS: &str =
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "ferrozap-cli",
+    name = "emberzap-cli",
     version,
-    about = "Linha de comando do ferrozap: lista, lê, envia, exporta e escuta conversas do WhatsApp.",
+    about = "Linha de comando do EmberZap: lista, lê, envia, exporta e escuta conversas do WhatsApp.",
     help_template = TEMPLATE,
     after_help = AFTER_HELP,
     disable_help_flag = true,
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn parses_global_flags_after_subcommand() {
-        let cli = Cli::try_parse_from(["ferrozap-cli", "chats", "--unread", "--json"]).unwrap();
+        let cli = Cli::try_parse_from(["emberzap-cli", "chats", "--unread", "--json"]).unwrap();
         assert!(cli.global.json);
         assert!(matches!(
             cli.command,

@@ -35,7 +35,7 @@ export function ArchivedPanel() {
   );
 }
 
-/** Aviso honesto de recurso que o ferrozap ainda não tem. */
+/** Aviso honesto de recurso que o emberzap ainda não tem. */
 export function Unsupported({ title, icon: Icon, what }: { title: string; icon: typeof IconCommunities; what: string }) {
   return (
     <>

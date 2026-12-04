@@ -1,6 +1,6 @@
 //! Ligações: os eventos `<call>` da `whatsapp-rust` viram o histórico no store e o
 //! `Event::Call` da ligação em andamento; os `CallCommand` usam a API `voip` da biblioteca
-//! (voz 1:1 com o codec MLOW), com microfone e saída pelo `ferrozap-media`.
+//! (voz 1:1 com o codec MLOW), com microfone e saída pelo `emberzap-media`.
 //!
 //! Uma ligação por vez. O estado vive em [`Calls`] (dentro do `Ctx` da sessão) e as
 //! transições seguem [`ActiveCall`]: quem encerra chama [`finish`], que grava o histórico,
@@ -12,11 +12,11 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Result, anyhow, bail};
-use ferrozap_core::{
+use emberzap_core::{
     ActiveCall, CallCommand, CallDevices, CallDirection, CallOutcome, CallRecord, CallState,
     ChatKind, EndCause, Event,
 };
-use ferrozap_media::CallAudio;
+use emberzap_media::CallAudio;
 use whatsapp_rust::types::call::{
     CallAction, CallEndedElsewhere, ElsewhereOutcome, IncomingCall, MissedCall,
 };

@@ -1,6 +1,6 @@
 [package]
-name = "ferrozap-export"
-description = "Exportação de conversas do ferrozap (txt do WhatsApp, HTML, JSON e .zip com mídia)"
+name = "emberzap-export"
+description = "Exportação de conversas do emberzap (txt do WhatsApp, HTML, JSON e .zip com mídia)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 anyhow = "1.0.104"
 base64 = "0.22.1"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
-ferrozap-core = { version = "0.1.0", path = "../core" }
+emberzap-core = { version = "0.1.0", path = "../core" }
 log = "0.4.35"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
@@ -17,4 +17,4 @@ serde_json = "1.0.145"
 zip = { version = "9.7.2", default-features = false }
 
 [dev-dependencies]
-ferrozap-store = { version = "0.1.0", path = "../store" }
+emberzap-store = { version = "0.1.0", path = "../store" }

@@ -1,4 +1,4 @@
-//! Áudio do ferrozap: tocar mensagens de voz/áudio e gravar mensagens de voz.
+//! Áudio do EmberZap: tocar mensagens de voz/áudio e gravar mensagens de voz.
 //!
 //! - [`Player`]: um por aplicativo; decodifica numa thread própria e toca pelo dispositivo
 //!   escolhido ou o padrão. Todos os métodos são baratos e podem ser chamados da thread da UI.

@@ -1,8 +1,8 @@
 //! Toasts do Windows com clique que abre a conversa.
 //!
-//! Por que não `ferrozap_desktop::notifier` nem `tauri-plugin-notification`: nenhum dos dois
+//! Por que não `emberzap_desktop::notifier` nem `tauri-plugin-notification`: nenhum dos dois
 //! avisa o clique no desktop (o plugin só trata ações no mobile; o notifier da crate desktop
-//! não assina o `Activated`). Aqui fazemos o mesmo que o notifier — AUMID `ferrozap.Desktop`
+//! não assina o `Activated`). Aqui fazemos o mesmo que o notifier — AUMID `emberzap.Desktop`
 //! registrado em `HKCU\Software\Classes\AppUserModelId` (nome e ícone próprios, sem atalho
 //! nem administrador), tag por conversa e no máximo um toast por conversa a cada 3 s, com a
 //! mais recente substituindo — e assinamos `ToastNotification::Activated`, que o Windows
@@ -39,7 +39,7 @@ impl Toaster {
     pub fn spawn(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
         let spawned = std::thread::Builder::new()
-            .name("ferrozap-toast".into())
+            .name("emberzap-toast".into())
             .spawn(move || worker(&app, &rx));
         if let Err(err) = spawned {
             log::warn!("sem thread de notificações: {err}");
@@ -52,7 +52,7 @@ impl Toaster {
     }
 }
 
-/// Agrupamento por conversa (mesma regra do `ferrozap-desktop`).
+/// Agrupamento por conversa (mesma regra do `emberzap-desktop`).
 #[derive(Default)]
 struct Coalescer {
     chats: HashMap<String, (Instant, Option<Toast>)>,
@@ -194,10 +194,11 @@ mod platform {
     /// Gera o AUMID `EmberZap.Desktop`. Cada nome do app ganhou um AUMID novo: o Windows guarda
     /// o nome da primeira vez que vê um AUMID, e as notificações continuavam saindo com o nome
     /// antigo mesmo com o `DisplayName` trocado. Igual ao `AppUserModelID` de
-    /// `packaging/ferrozap.iss`.
+    /// `packaging/emberzap.iss`.
     const APP_NAME: &str = "EmberZap";
     /// Registros dos nomes anteriores ("ferrozap", "WhatsApp (Rust)"), apagados na
-    /// inicialização para não sobrarem nas configurações de notificação do Windows.
+    /// inicialização para não sobrarem nas configurações de notificação do Windows. Nunca o
+    /// atual: o registro não diferencia maiúsculas.
     const OLD_AUMIDS: [&str; 2] = ["ferrozap.Desktop", "WhatsAppRust.Desktop"];
     const GROUP: &str = "chats";
     /// Usado só se o registro do nosso AUMID falhar (o toast sai como "Windows PowerShell").
@@ -260,7 +261,7 @@ mod platform {
             let notification = ToastNotification::CreateToastNotification(&doc)?;
             // Todas as contas usam o mesmo AUMID: a tag leva a conta para o toast de um grupo
             // em comum não substituir o da outra conta.
-            let tag_key = match ferrozap_desktop::profile() {
+            let tag_key = match emberzap_desktop::profile() {
                 Some(id) => format!("{id}/{}", toast.chat),
                 None => toast.chat.clone(),
             };
@@ -279,7 +280,7 @@ mod platform {
     }
 
     fn create_notifier() -> anyhow::Result<ToastNotifier> {
-        let aumid = ferrozap_desktop::app_user_model_id(APP_NAME);
+        let aumid = emberzap_desktop::app_user_model_id(APP_NAME);
         let own = register_aumid(&aumid).and_then(|()| {
             ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(&aumid))
                 .context("CreateToastNotifierWithId")
@@ -297,7 +298,7 @@ mod platform {
     /// `HKCU\Software\Classes\AppUserModelId\<aumid>` com `DisplayName` e `IconUri`: o toast
     /// de um app não empacotado sai com nome e ícone próprios, sem atalho no menu Iniciar.
     fn register_aumid(aumid: &str) -> anyhow::Result<()> {
-        let icon = ferrozap_desktop::data_dir()?.join("toast-icon.png");
+        let icon = emberzap_desktop::data_dir()?.join("toast-icon.png");
         if std::fs::read(&icon).ok().as_deref() != Some(ICON_PNG) {
             std::fs::write(&icon, ICON_PNG)
                 .with_context(|| format!("gravando {}", icon.display()))?;

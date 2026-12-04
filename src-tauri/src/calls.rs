@@ -9,7 +9,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use ferrozap_core::{
+use emberzap_core::{
     self as core, CallCommand, CallDevices, ChatKind, Command, Reply, ReplyReceiver,
 };
 use serde::Serialize;
@@ -203,7 +203,7 @@ fn notify_incoming(app: &AppHandle, state: &AppState, calls: &CallsState, call: 
         chat: call.peer.clone(),
         title: format!("Ligação de {kind} de {}", call.peer_name),
         body: "Abra o EmberZap para atender ou recusar.".to_owned(),
-        image: crate::toast_avatar::for_chat(state, &call.peer, ferrozap_core::ChatKind::Direct),
+        image: crate::toast_avatar::for_chat(state, &call.peer, emberzap_core::ChatKind::Direct),
     };
     lock(&calls.toaster)
         .get_or_insert_with(|| Toaster::spawn(app.clone()))
@@ -212,10 +212,10 @@ fn notify_incoming(app: &AppHandle, state: &AppState, calls: &CallsState, call: 
         let device = settings.output_device;
         // Tocar bloqueia até o fim do som; o sink roda nas threads do backend.
         let _ = std::thread::Builder::new()
-            .name("ferrozap-ring".into())
+            .name("emberzap-ring".into())
             .spawn(move || {
                 if let Err(e) =
-                    ferrozap_media::play_tone(device.as_deref(), ferrozap_media::Tone::Message)
+                    emberzap_media::play_tone(device.as_deref(), emberzap_media::Tone::Message)
                 {
                     log::debug!("som da ligação não tocou: {e:#}");
                 }

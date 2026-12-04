@@ -2015,6 +2015,36 @@ button.fz-sender:hover {
   flex: none;
 }
 
+/* Lista de menções (ao digitar "@" num grupo), logo acima do campo. */
+.fz-mention-list {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 16px;
+  right: 72px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--popover);
+  box-shadow: var(--shadow);
+}
+
+.fz-mention-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fz-mention-item.is-active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
 .fz-composer-row {
   display: flex;
   min-height: 62px;

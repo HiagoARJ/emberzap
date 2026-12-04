@@ -15,7 +15,7 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use ferrozap_core::{
+use emberzap_core::{
     Command, MediaCommand, MediaKind, Message, MessageContent, MessageKey, Reply, ReplyReceiver,
 };
 use image::{DynamicImage, ImageReader, RgbaImage};
@@ -91,7 +91,7 @@ struct Entry {
     label: Option<String>,
 }
 
-fn media_of(message: &Message) -> Option<&ferrozap_core::Media> {
+fn media_of(message: &Message) -> Option<&emberzap_core::Media> {
     match &message.content {
         MessageContent::Media(media) => Some(media),
         _ => None,
@@ -109,7 +109,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// Hash do arquivo pelo proto; sem ele, do arquivo baixado; sem nenhum, da chave.
-fn item_id(message: &Message, info: &ferrozap_wa::PickerInfo) -> String {
+fn item_id(message: &Message, info: &emberzap_wa::PickerInfo) -> String {
     if let Some(hash) = &info.file_sha256 {
         return hex(hash);
     }
@@ -138,7 +138,7 @@ fn collect(messages: Vec<Message>) -> Vec<Entry> {
             let Some(media) = media_of(&message) else {
                 continue;
             };
-            let info = ferrozap_wa::picker_info(media);
+            let info = emberzap_wa::picker_info(media);
             let id = item_id(&message, &info);
             if let Some(&at) = index.get(&id) {
                 let entry = if at < sent.len() {
@@ -447,10 +447,10 @@ pub async fn prepare_sticker_sound(app: AppHandle, source_path: String) -> Res<d
         let out = state
             .tmp_dir
             .join(format!("sticker-sound-{}.ogg", unix_millis()));
-        let note = ferrozap_media::sticker_sound(
+        let note = emberzap_media::sticker_sound(
             std::path::Path::new(&source_path),
             &out,
-            ferrozap_media::STICKER_SOUND_MAX,
+            emberzap_media::STICKER_SOUND_MAX,
         )
         .map_err(|e| format!("Não deu para usar esse som: {e:#}"))?;
         Ok(dto::VoiceNote {
@@ -508,7 +508,7 @@ pub async fn message_sticker_favorite(
         let Some(media) = media_of(&message).filter(|m| m.kind == MediaKind::Sticker) else {
             return Ok(None);
         };
-        let id = item_id(&message, &ferrozap_wa::picker_info(media));
+        let id = item_id(&message, &emberzap_wa::picker_info(media));
         let favorite = {
             let _guard = lock(&FAVORITES_LOCK);
             load_favorites(&favorites_path(&state))
@@ -647,7 +647,7 @@ fn unix_millis() -> u128 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferrozap_core::{Media, MessageStatus};
+    use emberzap_core::{Media, MessageStatus};
 
     fn sticker(id: &str, from_me: bool, ts: i64, opaque: Vec<u8>) -> Message {
         Message {
@@ -736,7 +736,7 @@ mod tests {
             "b".repeat(64),
             "mais recente primeiro"
         );
-        let dir = std::env::temp_dir().join(format!("ferrozap-fav-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-fav-{}", std::process::id()));
         let path = dir.join("favorites.json");
         save_favorites(&path, &favorites).unwrap();
         assert_eq!(load_favorites(&path), favorites);

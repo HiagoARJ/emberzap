@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context as _, Result, bail};
-use ferrozap_core::{ChatStore, CommandSender, EventSink};
+use emberzap_core::{ChatStore, CommandSender, EventSink};
 
 use crate::Backend;
 
 /// O mesmo nome do app gráfico, para os dois compartilharem a sessão.
-const DEVICE_NAME: &str = "ferrozap";
+const DEVICE_NAME: &str = "EmberZap";
 const STORE_FILE: &str = "chats.db";
 
 pub struct RealBackend {
@@ -21,7 +21,7 @@ impl RealBackend {
         let data_dir = match data_dir {
             Some(dir) => dir,
             None => {
-                ferrozap_desktop::data_dir().context("descobrindo a pasta de dados do ferrozap")?
+                emberzap_desktop::data_dir().context("descobrindo a pasta de dados do EmberZap")?
             }
         };
         Ok(Self { data_dir })
@@ -37,20 +37,20 @@ impl Backend for RealBackend {
         let path = self.data_dir.join(STORE_FILE);
         if !create && !path.exists() {
             bail!(
-                "nenhum banco de conversas em {}; abra o app ou rode `ferrozap-cli pair` primeiro",
+                "nenhum banco de conversas em {}; abra o app ou rode `emberzap-cli pair` primeiro",
                 path.display()
             );
         }
         std::fs::create_dir_all(&self.data_dir)
             .with_context(|| format!("criando {}", self.data_dir.display()))?;
-        let store = ferrozap_store::SqliteChatStore::open(&path)
+        let store = emberzap_store::SqliteChatStore::open(&path)
             .with_context(|| format!("abrindo {}", path.display()))?;
         Ok(Arc::new(store))
     }
 
     fn connect(&self, store: Arc<dyn ChatStore>, sink: EventSink) -> Result<CommandSender> {
-        ferrozap_wa::spawn(
-            ferrozap_wa::WaConfig {
+        emberzap_wa::spawn(
+            emberzap_wa::WaConfig {
                 data_dir: self.data_dir.clone(),
                 device_name: DEVICE_NAME.into(),
                 // A CLI só baixa o que o comando pedir.
@@ -66,7 +66,7 @@ impl Backend for RealBackend {
 mod tests {
     use std::sync::Arc;
 
-    use ferrozap_core::{ChatPatch, Contact, Message, MessageContent, MessageKey, MessageStatus};
+    use emberzap_core::{ChatPatch, Contact, Message, MessageContent, MessageKey, MessageStatus};
 
     use super::*;
     use crate::args::Cli;
@@ -97,13 +97,13 @@ mod tests {
     }
 
     /// Exercita a CLI sobre o SQLite de verdade (sem conectar). Com
-    /// `FERROZAP_CLI_FIXTURE_DIR` definido, deixa o banco lá para testar o binário.
+    /// `EMBERZAP_CLI_FIXTURE_DIR` definido, deixa o banco lá para testar o binário.
     #[test]
     fn export_reads_the_real_sqlite_store() {
-        let dir = match std::env::var_os("FERROZAP_CLI_FIXTURE_DIR") {
+        let dir = match std::env::var_os("EMBERZAP_CLI_FIXTURE_DIR") {
             Some(dir) => PathBuf::from(dir),
             None => {
-                std::env::temp_dir().join(format!("ferrozap-cli-wiring-{}", std::process::id()))
+                std::env::temp_dir().join(format!("emberzap-cli-wiring-{}", std::process::id()))
             }
         };
         let _ = std::fs::remove_dir_all(&dir);
@@ -158,7 +158,7 @@ mod tests {
         }
 
         let cli =
-            Cli::try_parse_from(["ferrozap-cli", "export", "família", "--format", "txt"]).unwrap();
+            Cli::try_parse_from(["emberzap-cli", "export", "família", "--format", "txt"]).unwrap();
         let mut out = Vec::new();
         let mut ctx = Context {
             backend: &backend,
@@ -180,7 +180,7 @@ mod tests {
             "{txt}"
         );
         assert_eq!(txt.lines().count(), 4 + 520);
-        if std::env::var_os("FERROZAP_CLI_FIXTURE_DIR").is_none() {
+        if std::env::var_os("EMBERZAP_CLI_FIXTURE_DIR").is_none() {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }

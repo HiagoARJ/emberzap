@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use ferrozap_core::{LinkPreview, MessageKey};
+use emberzap_core::{LinkPreview, MessageKey};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::path_to_sql;

@@ -1,10 +1,10 @@
-﻿; Instalador do ferrozap (Inno Setup 6.3 ou mais novo).
+﻿; Instalador do emberzap (Inno Setup 6.3 ou mais novo).
 ;
 ; Normalmente é compilado pelo packaging\build.ps1, que passa a versão e o
 ; caminho do executável:
-;   ISCC.exe /DAppVersion=0.1.0 /DExePath=C:\...\ferrozap.exe /DOutputDir=C:\...\dist packaging\ferrozap.iss
+;   ISCC.exe /DAppVersion=0.1.0 /DExePath=C:\...\emberzap.exe /DOutputDir=C:\...\dist packaging\emberzap.iss
 ;
-; Instala por usuário (sem UAC) em %LOCALAPPDATA%\Programs\ferrozap; quem
+; Instala por usuário (sem UAC) em %LOCALAPPDATA%\Programs\emberzap; quem
 ; quiser instalar para todos pode escolher na primeira tela (pede elevação).
 ; O executável não é assinado: o SmartScreen avisa na primeira execução.
 
@@ -12,12 +12,12 @@
   #define AppVersion "0.0.0"
 #endif
 #ifndef ExePath
-  #define ExePath "..\target\release\ferrozap.exe"
+  #define ExePath "..\target\release\emberzap.exe"
 #endif
 #ifndef OutputDir
   #define OutputDir "..\dist"
 #endif
-; Precisa ser igual a ferrozap_desktop::app_user_model_id("EmberZap") (toast.rs), o ID
+; Precisa ser igual a emberzap_desktop::app_user_model_id("EmberZap") (toast.rs), o ID
 ; usado pelos toasts: assim atalho, botão da barra de tarefas e notificações
 ; ficam agrupados como um app só.
 #ifndef AppUserModelID
@@ -35,7 +35,7 @@ AppComments=Cliente WhatsApp não oficial para desktop
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=EmberZap
 VersionInfoDescription=Instalador do EmberZap
-DefaultDirName={autopf}\ferrozap
+DefaultDirName={autopf}\emberzap
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -43,9 +43,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir={#OutputDir}
-OutputBaseFilename=ferrozap-{#AppVersion}-x64-setup
-SetupIconFile=..\crates\app\assets\ferrozap.ico
-UninstallDisplayIcon={app}\ferrozap.exe
+OutputBaseFilename=emberzap-{#AppVersion}-x64-setup
+SetupIconFile=..\crates\app\assets\classic.ico
+UninstallDisplayIcon={app}\emberzap.exe
 UninstallDisplayName=EmberZap
 LicenseFile=..\LICENSE
 WizardStyle=modern
@@ -76,26 +76,26 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "protocol"; Description: "{cm:ProtocolTask}"; GroupDescription: "{cm:ProtocolGroup}"; Flags: unchecked
 
 [Files]
-Source: "{#ExePath}"; DestDir: "{app}"; DestName: "ferrozap.exe"; Flags: ignoreversion
+Source: "{#ExePath}"; DestDir: "{app}"; DestName: "emberzap.exe"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\EmberZap"; Filename: "{app}\ferrozap.exe"; WorkingDir: "{app}"; Comment: "Cliente WhatsApp não oficial"; AppUserModelID: "{#AppUserModelID}"
-Name: "{autodesktop}\EmberZap"; Filename: "{app}\ferrozap.exe"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"; Tasks: desktopicon
+Name: "{autoprograms}\EmberZap"; Filename: "{app}\emberzap.exe"; WorkingDir: "{app}"; Comment: "Cliente WhatsApp não oficial"; AppUserModelID: "{#AppUserModelID}"
+Name: "{autodesktop}\EmberZap"; Filename: "{app}\emberzap.exe"; WorkingDir: "{app}"; AppUserModelID: "{#AppUserModelID}"; Tasks: desktopicon
 
 [Registry]
-; whatsapp:// -> ferrozap.exe "whatsapp://send?phone=5511..." (só com a tarefa "protocol").
+; whatsapp:// -> emberzap.exe "whatsapp://send?phone=5511..." (só com a tarefa "protocol").
 ; HKA = HKCU numa instalação por usuário, HKLM numa instalação para todos.
 ; A chave "whatsapp" pode já existir (app oficial, navegador): os valores da raiz
 ; só são criados se faltarem, e nada aqui tem uninsdelete* — a desinstalação
-; (RemoveProtocolIfOurs, abaixo) só apaga o que ainda aponta para o ferrozap.
+; (RemoveProtocolIfOurs, abaixo) só apaga o que ainda aponta para o emberzap.
 Root: HKA; Subkey: "Software\Classes\whatsapp"; ValueType: string; ValueName: ""; ValueData: "{#ProtocolName}"; Flags: createvalueifdoesntexist; Tasks: protocol
 Root: HKA; Subkey: "Software\Classes\whatsapp"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: createvalueifdoesntexist; Tasks: protocol
-Root: HKA; Subkey: "Software\Classes\whatsapp\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\ferrozap.exe"",0"; Tasks: protocol
-Root: HKA; Subkey: "Software\Classes\whatsapp\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\ferrozap.exe"" ""%1"""; Tasks: protocol
+Root: HKA; Subkey: "Software\Classes\whatsapp\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\emberzap.exe"",0"; Tasks: protocol
+Root: HKA; Subkey: "Software\Classes\whatsapp\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\emberzap.exe"" ""%1"""; Tasks: protocol
 
 [Run]
-Filename: "{app}\ferrozap.exe"; Description: "{cm:LaunchProgram,EmberZap}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\emberzap.exe"; Description: "{cm:LaunchProgram,EmberZap}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function PointsToUs(RootKey: Integer; SubKey: String): Boolean;
@@ -103,7 +103,7 @@ var
   Value: String;
 begin
   Result := RegQueryStringValue(RootKey, SubKey, '', Value) and
-            (Pos(Lowercase(ExpandConstant('{app}\ferrozap.exe')), Lowercase(Value)) > 0);
+            (Pos(Lowercase(ExpandConstant('{app}\emberzap.exe')), Lowercase(Value)) > 0);
 end;
 
 { Desfaz a tarefa "protocol" sem tocar no que outro app tenha registrado. }
@@ -145,10 +145,10 @@ begin
 
   { O próprio app registra o AUMID dos toasts em HKCU na primeira execução. }
   RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\{#AppUserModelID}');
-  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\ferrozap.Desktop');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\emberzap.Desktop');
 
   { Os dados do usuário só saem se ele pedir; numa desinstalação silenciosa ficam. }
-  DataDir := ExpandConstant('{localappdata}\ferrozap');
+  DataDir := ExpandConstant('{localappdata}\emberzap');
   if DirExists(DataDir) and (not UninstallSilent) then
     if MsgBox(CustomMessage('DeleteData') + #13#10 + DataDir + '?' + #13#10#13#10 + CustomMessage('DeleteDataHint'),
               mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then

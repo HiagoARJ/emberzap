@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, anyhow, bail};
-use ferrozap_core::{Event, MediaKind, MessageContent, MessageKey};
+use emberzap_core::{Event, MediaKind, MessageContent, MessageKey};
 use image::{DynamicImage, ImageFormat, ImageReader};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;

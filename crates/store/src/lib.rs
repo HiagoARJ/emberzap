@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use anyhow::{Context, Result, bail};
-use ferrozap_core::store::effective_sort;
-use ferrozap_core::{
+use emberzap_core::store::effective_sort;
+use emberzap_core::{
     Chat, ChatKind, ChatOverview, ChatPatch, ChatStore, Contact, GalleryQuery, GallerySort,
     GalleryTab, Media, MediaKind, Message, MessageContent, MessageKey, MessageStatus, Quoted,
     Reaction, first_url,
@@ -158,6 +158,42 @@ const CONTENT_UNSUPPORTED: i64 = 6;
 
 pub struct SqliteChatStore {
     conn: Mutex<Connection>,
+}
+
+/// Colunas que guardam caminho absoluto de arquivo (mídia, foto de perfil, imagem de link).
+const PATH_COLUMNS: [(&str, &str); 4] = [
+    ("messages", "media_local_path"),
+    ("statuses", "media_local_path"),
+    ("contacts", "avatar_path"),
+    ("link_previews", "hq_path"),
+];
+
+/// A pasta de dados mudou de lugar: troca o prefixo `from` por `to` nos caminhos gravados no
+/// banco `db` (com `\` ou `/` logo depois do prefixo). Devolve quantas linhas mudaram.
+pub fn rebase_paths(db: &Path, from: &str, to: &str) -> Result<usize> {
+    let conn = Connection::open(db).with_context(|| format!("abrindo {}", db.display()))?;
+    let mut changed = 0;
+    for (table, column) in PATH_COLUMNS {
+        let exists: bool = conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
+            params![table, column],
+            |row| row.get(0),
+        )?;
+        if !exists {
+            continue;
+        }
+        for sep in ["\\", "/"] {
+            let prefix = format!("{from}{sep}");
+            changed += conn.execute(
+                &format!(
+                    "UPDATE {table} SET {column} = ?2 || substr({column}, length(?1) + 1) \
+                     WHERE substr({column}, 1, length(?1)) = ?1"
+                ),
+                params![prefix, format!("{to}{sep}")],
+            )?;
+        }
+    }
+    Ok(changed)
 }
 
 impl SqliteChatStore {
@@ -1261,11 +1297,11 @@ impl ChatStore for SqliteChatStore {
         Ok(())
     }
 
-    fn upsert_call(&self, record: &ferrozap_core::CallRecord) -> Result<()> {
+    fn upsert_call(&self, record: &emberzap_core::CallRecord) -> Result<()> {
         calls::upsert(&self.lock(), record)
     }
 
-    fn list_calls(&self, limit: usize) -> Result<Vec<ferrozap_core::CallRecord>> {
+    fn list_calls(&self, limit: usize) -> Result<Vec<emberzap_core::CallRecord>> {
         calls::list(&self.lock(), limit)
     }
 
@@ -1273,15 +1309,15 @@ impl ChatStore for SqliteChatStore {
         calls::clear(&self.lock())
     }
 
-    fn upsert_status(&self, item: &ferrozap_core::StatusItem) -> Result<bool> {
+    fn upsert_status(&self, item: &emberzap_core::StatusItem) -> Result<bool> {
         status::upsert(&self.lock(), item)
     }
 
-    fn get_status(&self, key: &MessageKey) -> Result<Option<ferrozap_core::StatusItem>> {
+    fn get_status(&self, key: &MessageKey) -> Result<Option<emberzap_core::StatusItem>> {
         status::get(&self.lock(), key)
     }
 
-    fn list_statuses(&self, since: i64) -> Result<Vec<ferrozap_core::StatusItem>> {
+    fn list_statuses(&self, since: i64) -> Result<Vec<emberzap_core::StatusItem>> {
         status::list(&self.lock(), since)
     }
 
@@ -1293,11 +1329,11 @@ impl ChatStore for SqliteChatStore {
         status::set_media_path(&self.lock(), key, path)
     }
 
-    fn delete_status(&self, key: &MessageKey) -> Result<Option<ferrozap_core::StatusItem>> {
+    fn delete_status(&self, key: &MessageKey) -> Result<Option<emberzap_core::StatusItem>> {
         self.with_tx(|conn| status::delete(conn, key))
     }
 
-    fn purge_statuses(&self, before: i64) -> Result<Vec<ferrozap_core::StatusItem>> {
+    fn purge_statuses(&self, before: i64) -> Result<Vec<emberzap_core::StatusItem>> {
         self.with_tx(|conn| status::purge(conn, before))
     }
 
@@ -1309,7 +1345,7 @@ impl ChatStore for SqliteChatStore {
         status::muted(&self.lock())
     }
 
-    fn message_marks(&self, chat: &str) -> Result<Vec<(MessageKey, ferrozap_core::MessageMarks)>> {
+    fn message_marks(&self, chat: &str) -> Result<Vec<(MessageKey, emberzap_core::MessageMarks)>> {
         chat_menu::marks(&self.lock(), chat)
     }
 
@@ -1327,7 +1363,7 @@ impl ChatStore for SqliteChatStore {
         receipts::record(&self.lock(), key, participant, status, at)
     }
 
-    fn message_receipts(&self, key: &MessageKey) -> Result<Vec<ferrozap_core::MessageReceipt>> {
+    fn message_receipts(&self, key: &MessageKey) -> Result<Vec<emberzap_core::MessageReceipt>> {
         receipts::list(&self.lock(), key)
     }
 
@@ -1338,16 +1374,16 @@ impl ChatStore for SqliteChatStore {
     fn set_link_preview(
         &self,
         key: &MessageKey,
-        preview: &ferrozap_core::LinkPreview,
+        preview: &emberzap_core::LinkPreview,
     ) -> Result<()> {
         link_preview::set(&self.lock(), key, preview)
     }
 
-    fn link_previews(&self, chat: &str) -> Result<Vec<(MessageKey, ferrozap_core::LinkPreview)>> {
+    fn link_previews(&self, chat: &str) -> Result<Vec<(MessageKey, emberzap_core::LinkPreview)>> {
         link_preview::list(&self.lock(), chat)
     }
 
-    fn link_preview(&self, key: &MessageKey) -> Result<Option<ferrozap_core::LinkPreview>> {
+    fn link_preview(&self, key: &MessageKey) -> Result<Option<emberzap_core::LinkPreview>> {
         link_preview::get(&self.lock(), key)
     }
 
@@ -1371,11 +1407,11 @@ impl ChatStore for SqliteChatStore {
         chat_menu::starred(&self.lock(), chat)
     }
 
-    fn upsert_chat_list(&self, record: &ferrozap_core::ChatListRecord) -> Result<()> {
+    fn upsert_chat_list(&self, record: &emberzap_core::ChatListRecord) -> Result<()> {
         self.with_tx(|conn| chat_menu::upsert_list(conn, record))
     }
 
-    fn list_chat_lists(&self) -> Result<Vec<ferrozap_core::ChatListRecord>> {
+    fn list_chat_lists(&self) -> Result<Vec<emberzap_core::ChatListRecord>> {
         chat_menu::lists(&self.lock())
     }
 

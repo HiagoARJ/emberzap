@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use ferrozap_core::{ChatKind, Command};
+use emberzap_core::{ChatKind, Command};
 use image::{Rgba, RgbaImage};
 
 use crate::state::{AppState, lock};
@@ -47,7 +47,7 @@ pub fn for_chat(state: &AppState, jid: &str, kind: ChatKind) -> Option<PathBuf> 
 
 /// Avatar padrão (pessoa ou grupo), gerado na primeira vez.
 fn default_avatar(group: bool) -> Option<PathBuf> {
-    let dir = ferrozap_desktop::data_dir()
+    let dir = emberzap_desktop::data_dir()
         .ok()?
         .join("notification-avatars");
     let path = dir.join(if group { "grupo.png" } else { "pessoa.png" });
@@ -152,7 +152,7 @@ mod tests {
         }
     }
 
-    /// Manual: `FZ_AVATAR_OUT=pasta cargo test -p ferrozap-app write_default_avatars -- --ignored`.
+    /// Manual: `FZ_AVATAR_OUT=pasta cargo test -p emberzap-app write_default_avatars -- --ignored`.
     #[test]
     #[ignore]
     fn write_default_avatars() {

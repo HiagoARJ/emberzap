@@ -17,7 +17,7 @@ fn menu<M: Manager<Wry>>(app: &M) -> tauri::Result<Menu<Wry>> {
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &add, &separator, &quit])?;
     // Conta extra: pode ser removida. Principal com extras: sair de todas de uma vez.
-    if ferrozap_desktop::profile().is_some() {
+    if emberzap_desktop::profile().is_some() {
         let remove =
             MenuItem::with_id(app, "remove-account", "Remover esta conta", true, None::<&str>)?;
         menu.insert(&remove, 2)?;

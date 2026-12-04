@@ -153,7 +153,7 @@ pub enum Command {
         caption: Option<String>,
     },
     /// Figurinha com som: `sticker` (imagem/webp) e `sound` (Ogg/Opus mono 48 kHz, até ~10 s,
-    /// como `ferrozap_media::sticker_sound` gera).
+    /// como `emberzap_media::sticker_sound` gera).
     SendSoundSticker {
         chat: Jid,
         sticker: PathBuf,

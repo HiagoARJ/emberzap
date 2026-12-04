@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- ferrozap: balão quadrado (rabicho à direita) com um raio, sobre placa grafite.
+  <!-- emberzap: balão quadrado (rabicho à direita) com um raio, sobre placa grafite.
        Desenho próprio; arquivo mestre dos PNG/ICO (ver build-app-icons.mjs). -->
   <defs>
     <linearGradient id="fz-tile" x1="0" y1="0" x2="1" y2="1">

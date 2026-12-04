@@ -3,7 +3,7 @@
 //! enviada por outro aparelho da conta ser gravada.
 
 use anyhow::Result;
-use ferrozap_core::{MessageKey, MessageReceipt, MessageStatus};
+use emberzap_core::{MessageKey, MessageReceipt, MessageStatus};
 use rusqlite::{Connection, params};
 
 pub(crate) const MIGRATION: &str = r#"

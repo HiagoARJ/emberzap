@@ -2,11 +2,11 @@
 //! das mídias de uma exportação, com as mesmas regras do backend real e sem servidor.
 
 use anyhow::{Result, anyhow, bail};
-use ferrozap_core::chat_menu::{
+use emberzap_core::chat_menu::{
     LIST_COLORS, LIST_TYPE_CUSTOM, MAX_LIST_NAME, list_color_index, next_forward_score,
     next_list_id,
 };
-use ferrozap_core::{
+use emberzap_core::{
     ChatKind, ChatList, ChatListRecord, ChatMenuCommand, Event, FetchReport, MediaKind, Message,
     MessageContent, MessageKey, Reply,
 };
@@ -132,7 +132,7 @@ impl Demo {
                     sender_name: None,
                     timestamp: super::now(),
                     content: MessageContent::System("Você saiu".into()),
-                    status: ferrozap_core::MessageStatus::Read,
+                    status: emberzap_core::MessageStatus::Read,
                     quoted: None,
                     reactions: Vec::new(),
                     edited: false,
@@ -197,7 +197,7 @@ impl Demo {
             sender_name: None,
             timestamp: super::now(),
             content,
-            status: ferrozap_core::MessageStatus::Pending,
+            status: emberzap_core::MessageStatus::Pending,
             quoted: None,
             reactions: Vec::new(),
             edited: false,
@@ -362,16 +362,16 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use ferrozap_core::{ChatStore, EventSink, Forwarded};
+    use emberzap_core::{ChatStore, EventSink, Forwarded};
 
     use super::*;
 
     fn demo() -> (Demo, Arc<dyn ChatStore>, PathBuf) {
         let store: Arc<dyn ChatStore> =
-            Arc::new(ferrozap_store::SqliteChatStore::open_in_memory().unwrap());
+            Arc::new(emberzap_store::SqliteChatStore::open_in_memory().unwrap());
         let sink: EventSink = Arc::new(|_| {});
         let files = std::env::temp_dir().join(format!(
-            "ferrozap-demo-menu-{}-{:?}",
+            "emberzap-demo-menu-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));

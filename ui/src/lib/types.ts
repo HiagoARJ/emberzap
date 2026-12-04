@@ -155,6 +155,16 @@ export interface Quoted {
   chatName?: string;
 }
 
+/** Participante de grupo para a lista de menções ("@tiag"). */
+export interface Participant {
+  jid: Jid;
+  /** Nome dos contatos (se salvo), senão o de perfil, senão o número. */
+  name: string;
+  /** Nome de perfil quando difere de `name`. */
+  pushName?: string | null;
+  saved: boolean;
+}
+
 /** Mensagem fixada no topo da conversa e até quando vale (Unix em segundos). */
 export interface PinnedMessage {
   message: Message;
@@ -323,7 +333,7 @@ export interface Settings {
   customIconPath: string | null;
   /** Conversas do filtro "Favoritas", na ordem em que foram marcadas (só neste computador). */
   favoriteChats: Jid[];
-  /** Geral › Iniciar o ferrozap ao entrar no Windows. */
+  /** Geral › Iniciar o emberzap ao entrar no Windows. */
   launchAtStartup: boolean;
   /** Notificações › sons e grupos. */
   messageSound: boolean;

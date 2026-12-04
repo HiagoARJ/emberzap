@@ -1,7 +1,7 @@
 //! Rótulos em pt-BR: datas, horas, tamanhos, durações e reações agrupadas.
 
 use chrono::{DateTime, Datelike, Local, NaiveDate, TimeZone};
-use ferrozap_core::{Jid, Reaction};
+use emberzap_core::{Jid, Reaction};
 
 pub fn local(ts: i64) -> Option<DateTime<Local>> {
     Local.timestamp_opt(ts, 0).single()

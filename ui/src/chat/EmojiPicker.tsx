@@ -27,7 +27,7 @@ const TAB_ICONS: Record<string, IconComponent> = {
 import { EMOJI_CATEGORIES, searchEmoji } from "./emoji-data";
 import { cx } from "./ui";
 
-const RECENT_KEY = "ferrozap.recentEmoji";
+const RECENT_KEY = "emberzap.recentEmoji";
 const RECENT_MAX = 24;
 
 function readRecent(): string[] {

@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use ferrozap_core::{ChatKind, ChatStore, Media, MediaKind, Message, MessageContent, MessageKey};
+use emberzap_core::{ChatKind, ChatStore, Media, MediaKind, Message, MessageContent, MessageKey};
 use serde::Serialize;
 
 use crate::render::{ChatJson, MessageJson, Zone, sender_label, status_label};
@@ -174,7 +174,7 @@ pub fn to_json(export: &Export) -> Result<String> {
         })
         .collect();
     let doc = JsonExport {
-        format: "ferrozap-export-v1",
+        format: "emberzap-export-v1",
         exported_at: export.zone.rfc3339(export.exported_at),
         chat,
         message_count: export.messages.len(),
@@ -361,7 +361,7 @@ pub fn to_html(export: &Export) -> String {
         out,
         "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-         <title>{title} — ferrozap</title>\n<style>\n{CSS}</style>\n</head>\n<body>\n\
+         <title>{title} — emberzap</title>\n<style>\n{CSS}</style>\n</head>\n<body>\n\
          <header><h1>{title}</h1><p>{} · {} mensagens · exportado em {}</p></header>\n<main>\n",
         escape_html(export.jid),
         export.messages.len(),
@@ -474,8 +474,8 @@ mod tests {
 
     use super::*;
     use crate::testkit::{brt, contact, message, temp_path, text_message};
-    use ferrozap_core::{MessageStatus, Quoted, Reaction};
-    use ferrozap_store::SqliteChatStore;
+    use emberzap_core::{MessageStatus, Quoted, Reaction};
+    use emberzap_store::SqliteChatStore;
 
     const GROUP: &str = "120363000000000001@g.us";
     const ANA: &str = "5511977776666@s.whatsapp.net";
@@ -493,7 +493,7 @@ mod tests {
         store
             .patch_chat(
                 GROUP,
-                &ferrozap_core::ChatPatch {
+                &emberzap_core::ChatPatch {
                     name: Some("Família".into()),
                     ..Default::default()
                 },

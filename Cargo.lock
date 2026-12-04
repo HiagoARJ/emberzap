@@ -2492,6 +2492,191 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
+name = "emberzap-app"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "emberzap-core",
+ "emberzap-demo",
+ "emberzap-desktop",
+ "emberzap-export",
+ "emberzap-media",
+ "emberzap-store",
+ "emberzap-wa",
+ "env_logger",
+ "image",
+ "log",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-single-instance",
+ "tokio",
+ "webview2-com",
+ "window-vibrancy",
+ "windows",
+ "windows-collections",
+]
+
+[[package]]
+name = "emberzap-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "ctrlc",
+ "emberzap-core",
+ "emberzap-desktop",
+ "emberzap-export",
+ "emberzap-store",
+ "emberzap-wa",
+ "env_logger",
+ "log",
+ "qrcode",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "emberzap-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "tokio",
+]
+
+[[package]]
+name = "emberzap-demo"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "emberzap-core",
+ "emberzap-store",
+ "image",
+ "log",
+]
+
+[[package]]
+name = "emberzap-desktop"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "emberzap-core",
+ "log",
+ "windows",
+]
+
+[[package]]
+name = "emberzap-egui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "emberzap-core",
+ "emberzap-desktop",
+ "emberzap-store",
+ "emberzap-ui",
+ "emberzap-wa",
+ "env_logger",
+ "log",
+]
+
+[[package]]
+name = "emberzap-export"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "emberzap-core",
+ "emberzap-store",
+ "log",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "emberzap-media"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "audioadapter-buffers",
+ "cpal",
+ "emberzap-core",
+ "log",
+ "opus-pure",
+ "rtrb",
+ "rubato",
+ "symphonia",
+ "symphonia-opus",
+]
+
+[[package]]
+name = "emberzap-store"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "emberzap-core",
+ "log",
+ "rusqlite",
+]
+
+[[package]]
+name = "emberzap-tui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "emberzap-core",
+ "emberzap-desktop",
+ "emberzap-store",
+ "emberzap-wa",
+ "log",
+ "open",
+ "qrcode",
+ "ratatui",
+ "unicode-segmentation",
+ "unicode-width",
+]
+
+[[package]]
+name = "emberzap-ui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "eframe",
+ "egui",
+ "egui_extras",
+ "emberzap-core",
+ "emberzap-demo",
+ "image",
+ "log",
+ "open",
+ "qrcode",
+ "rfd 0.18.0",
+]
+
+[[package]]
+name = "emberzap-wa"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "emberzap-core",
+ "emberzap-media",
+ "image",
+ "log",
+ "tokio",
+ "whatsapp-rust",
+]
+
+[[package]]
 name = "endi"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2709,191 +2894,6 @@ name = "fearless_simd"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
-
-[[package]]
-name = "ferrozap-app"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "env_logger",
- "ferrozap-core",
- "ferrozap-demo",
- "ferrozap-desktop",
- "ferrozap-export",
- "ferrozap-media",
- "ferrozap-store",
- "ferrozap-wa",
- "image",
- "log",
- "raw-window-handle",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-single-instance",
- "tokio",
- "webview2-com",
- "window-vibrancy",
- "windows",
- "windows-collections",
-]
-
-[[package]]
-name = "ferrozap-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "clap",
- "ctrlc",
- "env_logger",
- "ferrozap-core",
- "ferrozap-desktop",
- "ferrozap-export",
- "ferrozap-store",
- "ferrozap-wa",
- "log",
- "qrcode",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "ferrozap-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tokio",
-]
-
-[[package]]
-name = "ferrozap-demo"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ferrozap-core",
- "ferrozap-store",
- "image",
- "log",
-]
-
-[[package]]
-name = "ferrozap-desktop"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ferrozap-core",
- "log",
- "windows",
-]
-
-[[package]]
-name = "ferrozap-egui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "env_logger",
- "ferrozap-core",
- "ferrozap-desktop",
- "ferrozap-store",
- "ferrozap-ui",
- "ferrozap-wa",
- "log",
-]
-
-[[package]]
-name = "ferrozap-export"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "ferrozap-core",
- "ferrozap-store",
- "log",
- "serde",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "ferrozap-media"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "audioadapter-buffers",
- "cpal",
- "ferrozap-core",
- "log",
- "opus-pure",
- "rtrb",
- "rubato",
- "symphonia",
- "symphonia-opus",
-]
-
-[[package]]
-name = "ferrozap-store"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ferrozap-core",
- "log",
- "rusqlite",
-]
-
-[[package]]
-name = "ferrozap-tui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "ferrozap-core",
- "ferrozap-desktop",
- "ferrozap-store",
- "ferrozap-wa",
- "log",
- "open",
- "qrcode",
- "ratatui",
- "unicode-segmentation",
- "unicode-width",
-]
-
-[[package]]
-name = "ferrozap-ui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "eframe",
- "egui",
- "egui_extras",
- "ferrozap-core",
- "ferrozap-demo",
- "image",
- "log",
- "open",
- "qrcode",
- "rfd 0.18.0",
-]
-
-[[package]]
-name = "ferrozap-wa"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ferrozap-core",
- "ferrozap-media",
- "image",
- "log",
- "tokio",
- "whatsapp-rust",
-]
 
 [[package]]
 name = "ff"

@@ -307,7 +307,7 @@ mod tests {
             app_icon: AppIconId::Custom,
             custom_icon_path: Some(
                 std::env::temp_dir()
-                    .join("ferrozap-nao-existe")
+                    .join("emberzap-nao-existe")
                     .join("custom.png")
                     .to_string_lossy()
                     .into(),
@@ -324,7 +324,7 @@ mod tests {
 
     #[test]
     fn imported_custom_icon_is_used() {
-        let dir = std::env::temp_dir().join(format!("ferrozap-icon-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-icon-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let source = dir.join("in.png");

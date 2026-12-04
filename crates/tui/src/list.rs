@@ -1,6 +1,6 @@
 //! Estado da lista de conversas: linhas já resolvidas, filtro e seleção.
 
-use ferrozap_core::{Chat, ChatKind, Jid, jid_user};
+use emberzap_core::{Chat, ChatKind, Jid, jid_user};
 
 use crate::text::fold;
 

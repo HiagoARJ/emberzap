@@ -6,7 +6,7 @@ use egui::{
     Align, Color32, ColorImage, CornerRadius, Frame, Layout, Margin, Rect, RichText, Stroke,
     TextureHandle, TextureOptions, Ui, UiBuilder, vec2,
 };
-use ferrozap_core::{Command, ConnectionState};
+use emberzap_core::{Command, ConnectionState};
 
 use crate::env::Env;
 use crate::fonts;
@@ -86,7 +86,7 @@ impl PairingScreen {
                 ui.set_width(text_width);
                 match state {
                     ConnectionState::Starting => {
-                        heading(ui, theme, "Iniciando o ferrozap…");
+                        heading(ui, theme, "Iniciando o EmberZap…");
                         muted(ui, theme, "Preparando a conexão com o WhatsApp.");
                     }
                     ConnectionState::LoggedOut => {
@@ -94,7 +94,7 @@ impl PairingScreen {
                         muted(
                             ui,
                             theme,
-                            "A sessão foi encerrada. Conecte o ferrozap novamente pelo celular.",
+                            "A sessão foi encerrada. Conecte o EmberZap novamente pelo celular.",
                         );
                         ui.add_space(12.0);
                         self.instructions(ui, theme);

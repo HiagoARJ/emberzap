@@ -8,15 +8,13 @@ antes de enviar uma mudança. Antes de mexer em algo grande, leia
 
 - Rust estável recente (edition 2024), toolchain **MSVC** e Build Tools do Visual Studio
   com C++; Node.js 20+ e pnpm (veja o [README](README.md#como-compilar)).
-- `ferrozap` é o codinome interno: aparece nos nomes das crates, na pasta de dados e no
-  executável. O nome do produto é EmberZap.
 
 Para trabalhar sem conta e sem rede:
 
 ```powershell
 pnpm --dir ui dev                                  # interface no navegador, dados simulados
-.\target\release\ferrozap.exe --demo               # app completo em demonstração
-cargo run -p ferrozap-tui -- --demo                # terminal
+.\target\release\emberzap.exe --demo               # app completo em demonstração
+cargo run -p emberzap-tui -- --demo                # terminal
 ```
 
 **Não teste com o seu número principal.** Use um número secundário: clientes não

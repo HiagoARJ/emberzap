@@ -85,9 +85,9 @@ O SQLite é compilado junto; não precisa instalar mais nada.
 ```powershell
 pnpm --dir ui install
 pnpm --dir ui build
-cargo build --release -p ferrozap-app --features tauri/custom-protocol
-.\target\release\ferrozap.exe            # sua conta
-.\target\release\ferrozap.exe --demo     # demonstração, sem conta
+cargo build --release -p emberzap-app --features tauri/custom-protocol
+.\target\release\emberzap.exe            # sua conta
+.\target\release\emberzap.exe --demo     # demonstração, sem conta
 ```
 
 Para desenvolver a interface no navegador, com dados simulados:
@@ -109,8 +109,9 @@ telefone passar cerca de 14 dias sem se conectar.
 
 ## Onde ficam os dados
 
-Em **`%LOCALAPPDATA%\ferrozap`** (`ferrozap` é o codinome interno do projeto; a pasta
-manteve o nome para ninguém perder a sessão):
+Em **`%LOCALAPPDATA%\emberzap`**. Quem usou uma versão anterior, quando o projeto se
+chamava ferrozap, tem a pasta antiga movida para cá sozinha na primeira abertura, sem
+perder a sessão:
 
 | O quê | Onde |
 |---|---|

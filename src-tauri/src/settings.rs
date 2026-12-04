@@ -108,7 +108,7 @@ fn validate_emoji_font(settings: &Settings, data_dir: &Path) -> Result<(), Strin
 pub const MAX_AUTO_DOWNLOAD_OVERRIDES: usize = 1000;
 
 fn validate_auto_download(settings: &Settings) -> Result<(), String> {
-    let max = ferrozap_wa::MAX_SIZE_MB;
+    let max = emberzap_wa::MAX_SIZE_MB;
     if settings.auto_download.max_size_mb > max {
         return Err(format!(
             "Limite do download automático fora do intervalo 0–{max} MB."
@@ -134,8 +134,8 @@ fn validate_auto_download(settings: &Settings) -> Result<(), String> {
 }
 
 /// Regras do download automático no formato do backend do WhatsApp.
-pub fn auto_download_policy(settings: &Settings) -> ferrozap_wa::AutoDownloadPolicy {
-    let rules = |r: &crate::dto::AutoDownloadRules| ferrozap_wa::AutoDownloadRules {
+pub fn auto_download_policy(settings: &Settings) -> emberzap_wa::AutoDownloadPolicy {
+    let rules = |r: &crate::dto::AutoDownloadRules| emberzap_wa::AutoDownloadRules {
         image: r.image,
         audio: r.audio,
         voice: r.voice,
@@ -143,9 +143,9 @@ pub fn auto_download_policy(settings: &Settings) -> ferrozap_wa::AutoDownloadPol
         gif: r.gif,
         document: r.document,
         sticker: r.sticker,
-        max_size_mb: r.max_size_mb.min(ferrozap_wa::MAX_SIZE_MB),
+        max_size_mb: r.max_size_mb.min(emberzap_wa::MAX_SIZE_MB),
     };
-    ferrozap_wa::AutoDownloadPolicy {
+    emberzap_wa::AutoDownloadPolicy {
         enabled: settings.auto_download_enabled,
         default: rules(&settings.auto_download),
         overrides: settings
@@ -308,7 +308,7 @@ fn sanitize(settings: &mut Settings, data_dir: &Path) {
         .retain(|jid| is_chat_jid(jid) && seen.insert(jid.clone()));
     settings.favorite_chats.truncate(MAX_FAVORITES);
     // Download automático: limite fora do intervalo volta ao teto; exceções inválidas saem.
-    let max = ferrozap_wa::MAX_SIZE_MB;
+    let max = emberzap_wa::MAX_SIZE_MB;
     settings.auto_download.max_size_mb = settings.auto_download.max_size_mb.min(max);
     settings
         .auto_download_overrides
@@ -332,7 +332,7 @@ mod tests {
     use crate::dto::{AppIconId, ChatBackgroundKind, ThemeMode};
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("ferrozap-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -419,9 +419,9 @@ mod tests {
     #[test]
     fn validation() {
         let data = if cfg!(windows) {
-            PathBuf::from(r"C:\Users\a\AppData\Local\ferrozap")
+            PathBuf::from(r"C:\Users\a\AppData\Local\emberzap")
         } else {
-            PathBuf::from("/home/a/.local/share/ferrozap")
+            PathBuf::from("/home/a/.local/share/emberzap")
         };
         let ok = |s: &Settings| validate(s, &data);
         let with = |f: &dyn Fn(&mut ChatBackground)| {

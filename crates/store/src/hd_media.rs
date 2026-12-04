@@ -3,7 +3,7 @@
 //! (a que recebe reações, respostas e recibos) fica com a mídia HD.
 
 use anyhow::Result;
-use ferrozap_core::{Media, MessageKey};
+use emberzap_core::{Media, MessageKey};
 use rusqlite::{Connection, named_params};
 
 use super::{media_kind_code, path_to_sql};

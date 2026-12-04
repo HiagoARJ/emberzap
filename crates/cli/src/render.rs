@@ -1,7 +1,7 @@
 //! Formatação compartilhada: datas, nomes, rótulos e a forma JSON dos dados (de
-//! `ferrozap-export`, a mesma do app), mais o que só a CLI usa.
+//! `emberzap-export`, a mesma do app), mais o que só a CLI usa.
 
-pub use ferrozap_export::render::{
+pub use emberzap_export::render::{
     ChatJson, ContactCardJson, LocationJson, MediaJson, MessageJson, QuotedJson, ReactionJson,
     Zone, chat_kind_code, media_kind_code, sender_label, status_code, status_label,
 };

@@ -148,7 +148,7 @@ export function createMockStatus(emit: (e: BackendEvent) => void): Record<string
                 localUrl: null,
               },
             }
-          : { type: "media", media: imageMedia(sceneArt(it.scene ?? "sunset"), it.caption ?? null, `C:\\ferrozap\\status\\${key.id}.svg`) };
+          : { type: "media", media: imageMedia(sceneArt(it.scene ?? "sunset"), it.caption ?? null, `C:\\emberzap\\status\\${key.id}.svg`) };
       return { key, sender: s.jid, timestamp: t0 - it.ago, content, viewed: Boolean(it.viewed) };
     });
     contacts.set(s.jid, { name: s.name, avatar: s.photo ? avatarArt(s.name) : null, muted: Boolean(s.muted), items });

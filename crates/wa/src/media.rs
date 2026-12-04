@@ -5,7 +5,7 @@ use std::io::Cursor;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ferrozap_core::MediaKind;
+use emberzap_core::MediaKind;
 use image::{DynamicImage, ImageFormat, ImageReader};
 use whatsapp_rust::buffa::MessageField;
 use whatsapp_rust::download::{Downloadable, MediaType};

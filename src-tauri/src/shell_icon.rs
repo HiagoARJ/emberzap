@@ -149,7 +149,7 @@ fn write_ico(dir: &Path, ico: &[u8]) -> anyhow::Result<PathBuf> {
 
 /// AUMID do botão da barra: um por conta, para cada janela mostrar o ícone da sua conta.
 fn window_aumid() -> String {
-    match ferrozap_desktop::profile() {
+    match emberzap_desktop::profile() {
         Some(id) => format!("EmberZap.App.{id}"),
         None => "EmberZap.App".to_owned(),
     }
@@ -166,7 +166,7 @@ pub fn apply(app: &AppHandle, ico: Vec<u8>, is_default: bool) {
             Ok(path) => platform::set_taskbar_icon(&app, &path),
             Err(e) => log::warn!("ícone da barra de tarefas não gerado: {e:#}"),
         }
-        if ferrozap_desktop::profile().is_none()
+        if emberzap_desktop::profile().is_none()
             && let Err(e) = platform::sync_exe_icon(&dir, &ico, is_default)
         {
             log::warn!("ícone do executável não trocado: {e:#}");
@@ -245,7 +245,7 @@ mod platform {
         };
         let exe = std::env::current_exe().unwrap_or_default();
         let mut command = format!("\"{}\"", exe.display());
-        if let Some(id) = ferrozap_desktop::profile() {
+        if let Some(id) = emberzap_desktop::profile() {
             command.push_str(&format!(" {} {id}", crate::accounts::PROFILE_ARG));
         }
         let icon = format!("{},0", ico.display());
@@ -620,7 +620,7 @@ mod tests {
     #[test]
     fn exe_icon_is_rewritten_in_a_copy() {
         let exe = std::env::current_exe().unwrap();
-        let dir = std::env::temp_dir().join(format!("ferrozap-exe-icon-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("emberzap-exe-icon-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let copy = dir.join("app.exe");

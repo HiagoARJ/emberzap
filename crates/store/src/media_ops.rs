@@ -1,7 +1,7 @@
 //! Miniaturas que chegam depois da mensagem e a lista do painel de figurinhas/GIFs.
 
 use anyhow::Result;
-use ferrozap_core::{MediaKind, Message, MessageKey};
+use emberzap_core::{MediaKind, Message, MessageKey};
 use rusqlite::{Connection, params};
 
 use crate::{MESSAGE_COLUMNS, media_kind_code, message_from_row};
@@ -32,7 +32,7 @@ pub(crate) fn by_kind(conn: &Connection, kind: MediaKind, limit: usize) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use ferrozap_core::{ChatStore, Media, MessageContent, MessageStatus};
+    use emberzap_core::{ChatStore, Media, MessageContent, MessageStatus};
 
     use super::*;
     use crate::SqliteChatStore;
