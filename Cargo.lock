@@ -2493,7 +2493,7 @@ checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
 name = "emberzap-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2524,7 +2524,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2553,7 +2553,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-demo"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "emberzap-core",
@@ -2564,7 +2564,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-desktop"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "emberzap-core",
@@ -2588,7 +2588,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-export"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2603,7 +2603,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-media"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "audioadapter-buffers",
@@ -2629,7 +2629,7 @@ dependencies = [
 
 [[package]]
 name = "emberzap-tui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",

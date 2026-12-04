@@ -745,15 +745,46 @@ pub async fn open_url(url: String) -> Res<()> {
         if !allowed || url.chars().any(char::is_control) {
             return Err("Esse link não pode ser aberto.".into());
         }
-        // O Explorer entrega o endereço ao navegador padrão (sem passar pelo `cmd`, então `&`
-        // e espaços na URL não viram comandos).
-        std::process::Command::new("explorer.exe")
-            .arg(&url)
-            .spawn()
-            .map_err(|e| format!("Não deu para abrir o link: {e}"))?;
-        Ok(())
+        launch_url(&url)
     })
     .await
+}
+
+/// Entrega o endereço a quem o Windows associa ao esquema (o navegador padrão, o app de
+/// e-mail). Pelo `explorer.exe <url>`, endereços com `?`/`=` às vezes abriam o próprio
+/// Explorer numa pasta em vez do navegador; o `ShellExecuteW` com "open" é o caminho certo.
+#[cfg(windows)]
+fn launch_url(url: &str) -> Res<()> {
+    use windows::Win32::System::Com::{
+        COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx,
+    };
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::core::{HSTRING, w};
+
+    let target = HSTRING::from(url);
+    // SAFETY: a documentação pede COM iniciado na thread antes do ShellExecute (alguns
+    // manipuladores de protocolo usam COM); "já iniciado" não é erro. `target` vive até o fim
+    // da chamada.
+    let result = unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        ShellExecuteW(None, w!("open"), &target, None, None, SW_SHOWNORMAL)
+    };
+    // Mais de 32 = sucesso (o retorno é um código, não um identificador de verdade).
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err(format!("Não deu para abrir o link (erro {}).", result.0 as isize))
+    }
+}
+
+#[cfg(not(windows))]
+fn launch_url(url: &str) -> Res<()> {
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map_err(|e| format!("Não deu para abrir o link: {e}"))?;
+    Ok(())
 }
 
 #[tauri::command]
