@@ -356,10 +356,12 @@ async fn send_text(
         None => None,
     };
 
-    let (text, mentions) = if to.is_group() {
+    // `text` vai para o WhatsApp (menção no endereço do grupo, LID em grupo por LID); `shown`
+    // fica guardado aqui, com o número, que é o que a interface sabe trocar pelo nome.
+    let (text, shown, mentions) = if to.is_group() {
         group_mentions(ctx, &to, text).await
     } else {
-        (text, Vec::new())
+        (text.clone(), text, Vec::new())
     };
 
     // A lib aceita o id por `SendOptions`, então ele nasce aqui e a mensagem
@@ -369,7 +371,7 @@ async fn send_text(
         id: ctx.client.generate_message_id(),
         from_me: true,
     };
-    let mut pending = outgoing_message(key.clone(), me, MessageContent::Text(text.clone()));
+    let mut pending = outgoing_message(key.clone(), me, MessageContent::Text(shown));
     pending.quoted = quote.as_ref().map(|(_, quoted)| quoted.clone());
     store_pending(ctx, pending).await?;
 
@@ -407,30 +409,39 @@ fn mention_users(text: &str) -> Vec<String> {
 }
 
 /// Menções de uma mensagem de grupo: o `mentionedJid` de cada `@<usuário>` do texto, no
-/// endereço que o grupo usa. Em grupo por LID o número vira o LID (no texto também), senão o
-/// LID conhecido vira o número; sem o mapeamento, fica como veio. Até 13 dígitos é telefone.
-async fn group_mentions(ctx: &Ctx, group: &Jid, mut text: String) -> (String, Vec<String>) {
+/// endereço que o grupo usa. Em grupo por LID o número vira o LID, senão o LID conhecido vira o
+/// número; sem o mapeamento, fica como veio. Até 13 dígitos é telefone.
+///
+/// Devolve o texto para o WhatsApp (no endereço do grupo), o texto para guardar aqui (sempre
+/// com o número quando ele é conhecido: a interface troca número por nome, não LID) e os JIDs.
+async fn group_mentions(ctx: &Ctx, group: &Jid, text: String) -> (String, String, Vec<String>) {
     let users = mention_users(&text);
     if users.is_empty() {
-        return (text, Vec::new());
+        return (text.clone(), text, Vec::new());
     }
     let lid_group = group_uses_lid(ctx, group).await;
+    let (mut wire, mut shown) = (text.clone(), text);
     let mut jids = Vec::with_capacity(users.len());
     for user in users {
         let is_lid = user.len() > 13;
         let jid = if is_lid { Jid::lid(user.as_str()) } else { Jid::pn(user.as_str()) };
         let entry = ctx.client.get_lid_pn_entry(&jid).await.ok().flatten();
+        let phone = entry.as_ref().map(|e| e.phone_number.to_string());
         let target = match (lid_group, is_lid, entry) {
             (true, false, Some(entry)) => Jid::lid(&*entry.lid),
             (false, true, Some(entry)) => Jid::pn(&*entry.phone_number),
             _ => jid,
         };
+        let token = format!("@{user}");
         if target.user != user.as_str() {
-            text = text.replace(&format!("@{user}"), &format!("@{}", target.user));
+            wire = wire.replace(&token, &format!("@{}", target.user));
+        }
+        if let Some(phone) = phone.filter(|p| *p != user) {
+            shown = shown.replace(&token, &format!("@{phone}"));
         }
         jids.push(target.to_string());
     }
-    (text, jids)
+    (wire, shown, jids)
 }
 
 /// `ContextInfo` da resposta e o resumo exibido acima da bolha. `target` é a conversa para
