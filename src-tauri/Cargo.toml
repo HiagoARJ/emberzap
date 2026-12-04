@@ -39,8 +39,9 @@ tauri = { version = "2.12.5", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-dialog = "2.8.4"
 # Precisa ser o primeiro plugin registrado: a segunda execução entrega os argumentos para esta.
 tauri-plugin-single-instance = "2.5.5"
-# Prazo das respostas do backend (`commands::ask`); o runtime já é o tokio do Tauri.
-tokio = { version = "1.54.1", features = ["time"] }
+# Prazo das respostas do backend (`commands::ask`) e `block_in_place` no `save_temp_raw`; o
+# runtime já é o tokio multi-thread do Tauri.
+tokio = { version = "1.54.1", features = ["time", "rt-multi-thread"] }
 
 # Vidro da janela (Mica/Acrylic), DWM (cantos, borda escura) e toasts com clique.
 # A mesma versão do `windows` que o Tauri e o `emberzap-desktop` já usam.

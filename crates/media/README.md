@@ -71,97 +71,12 @@ Os callbacks de áudio nunca alocam nem bloqueiam: só copiam de/para ring buffe
 leem atômicos. Decodificação, velocidade, reamostragem e codificação Opus rodam em threads
 próprias (`emberzap-player`, `emberzap-recorder`).
 
-## Uso na interface egui
+## Uso no app
 
-```rust
-use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
-use emberzap_media::{Player, Recorder, SPEEDS, probe};
-
-struct AudioUi {
-    player: Option<Player>,                            // None = sem saída de áudio
-    recorder: Option<Recorder>,
-    starting: Option<Receiver<anyhow::Result<Recorder>>>,
-}
-
-impl AudioUi {
-    fn new() -> Self {
-        let player = Player::new().map_err(|e| log::warn!("sem áudio: {e:#}")).ok();
-        Self { player, recorder: None, starting: None }
-    }
-
-    /// Bolha de uma mensagem de voz recebida (arquivo já baixado em `path`).
-    fn voice_bubble(&self, ui: &mut egui::Ui, path: &std::path::Path, waveform: &[u8; 64]) {
-        let Some(player) = &self.player else { return };
-        let st = player.state();
-        let mine = st.path.as_deref() == Some(path);
-        let playing = mine && st.playing;
-        ui.horizontal(|ui| {
-            if ui.button(if playing { "⏸" } else { "▶" }).clicked() {
-                if mine { player.toggle_pause() } else if let Err(e) = player.play(path) {
-                    log::warn!("{e:#}");
-                }
-            }
-            // Desenhe `waveform` como barras; a fração já tocada é position / duration.
-            let frac = if mine && !st.duration.is_zero() {
-                st.position.as_secs_f32() / st.duration.as_secs_f32()
-            } else { 0.0 };
-            let mut f = frac;
-            if ui.add(egui::Slider::new(&mut f, 0.0..=1.0).show_value(false)).changed() && mine {
-                let _ = player.seek(st.duration.mul_f32(f));
-            }
-            if mine && ui.button(format!("{}x", st.speed)).clicked() {
-                let i = SPEEDS.iter().position(|s| *s == st.speed).unwrap_or(0);
-                player.set_speed(SPEEDS[(i + 1) % SPEEDS.len()]);
-            }
-        });
-        if playing {
-            ui.ctx().request_repaint_after(Duration::from_millis(33));
-        }
-    }
-
-    /// Botão do microfone.
-    fn mic(&mut self, ui: &mut egui::Ui, out: &std::path::Path) {
-        // Abrir o microfone demora ~0,1 s: faz numa thread e consulta o canal a cada quadro.
-        if let Some(rx) = &self.starting {
-            if let Ok(res) = rx.try_recv() {
-                self.starting = None;
-                match res {
-                    Ok(r) => self.recorder = Some(r),
-                    Err(e) => log::warn!("microfone: {e:#}"),
-                }
-            }
-        }
-        if let Some(rec) = &self.recorder {
-            ui.label(format!("{:.0}s", rec.elapsed().as_secs_f32()));
-            ui.add(egui::ProgressBar::new(rec.level()));       // anima com a voz
-            if ui.button("enviar").clicked() {
-                if let Some(rec) = self.recorder.take() {
-                    match rec.finish(out) {                      // ~ms
-                        Ok(note) => { /* backend: enviar note.path com duration_secs/waveform/mime */ }
-                        Err(e) => log::warn!("{e:#}"),
-                    }
-                }
-            } else if ui.button("lixeira").clicked() {
-                self.recorder.take().map(Recorder::cancel);
-            }
-            ui.ctx().request_repaint_after(Duration::from_millis(33));
-        } else if self.starting.is_none() && ui.button("🎤").clicked() {
-            let (tx, rx) = mpsc::channel();
-            std::thread::spawn(move || { let _ = tx.send(Recorder::start()); });
-            self.starting = Some(rx);
-            ui.ctx().request_repaint_after(Duration::from_millis(50));
-        }
-    }
-}
-
-// Áudio escolhido do disco: `probe` decodifica tudo, então também numa thread.
-fn pick_audio(path: std::path::PathBuf) -> Receiver<anyhow::Result<emberzap_media::AudioInfo>> {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || { let _ = tx.send(probe(&path)); });
-    rx
-}
-```
+O app Tauri usa a crate em `src-tauri/src/audio.rs`: um `Player` por processo (no
+dispositivo escolhido nas configurações), `Recorder::start_on` em `spawn_blocking` (abrir o
+microfone demora ~0,1 s) e uma thread que, enquanto algo toca ou grava, lê `state()`,
+`level()` e `elapsed()` a cada 100 ms e emite o evento de áudio para a interface.
 
 ## Comportamento e limites
 

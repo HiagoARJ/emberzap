@@ -390,7 +390,10 @@ fn import_conversation(
             } else {
                 lids.normalize_str(&q.sender)
             };
-            q.chat = q.chat.map(|c| lids.normalize_str(&c)).filter(|c| *c != chat);
+            q.chat = q
+                .chat
+                .map(|c| lids.normalize_str(&c))
+                .filter(|c| *c != chat);
             q
         });
         let reactions = wmi

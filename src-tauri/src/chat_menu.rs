@@ -409,9 +409,11 @@ pub async fn list_group_members(app: AppHandle) -> Res<Vec<dto::GroupMembers>> {
 /// de perfil e número, para a busca casar com qualquer um; contatos salvos primeiro.
 #[tauri::command]
 pub async fn group_participants(app: AppHandle, chat: String) -> Res<Vec<dto::Participant>> {
-    let groups = ask(&app, MEMBERS_TIMEOUT, |reply| ChatMenuCommand::GroupMembers {
-        chat: Some(chat),
-        reply,
+    let groups = ask(&app, MEMBERS_TIMEOUT, |reply| {
+        ChatMenuCommand::GroupMembers {
+            chat: Some(chat),
+            reply,
+        }
     })
     .await?;
     blocking(move || {
@@ -441,7 +443,9 @@ pub async fn group_participants(app: AppHandle, chat: String) -> Res<Vec<dto::Pa
             .collect();
         out.sort_by(|a, b| {
             let rank = |p: &dto::Participant| (!p.saved || p.name.starts_with('+')) as u8;
-            rank(a).cmp(&rank(b)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            rank(a)
+                .cmp(&rank(b))
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
         });
         out.dedup_by(|a, b| a.jid == b.jid);
         Ok(out)

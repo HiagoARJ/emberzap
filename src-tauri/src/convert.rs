@@ -648,7 +648,11 @@ impl<'a> Resolver<'a> {
             }
         }
         // Sem contato: telefone tem até 13 dígitos; mais que isso é usuário de LID.
-        let server = if user.len() > 13 { "lid" } else { "s.whatsapp.net" };
+        let server = if user.len() > 13 {
+            "lid"
+        } else {
+            "s.whatsapp.net"
+        };
         (None, format!("{user}@{server}"))
     }
 

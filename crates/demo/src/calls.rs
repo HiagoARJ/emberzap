@@ -193,8 +193,7 @@ impl Demo {
     fn demo_start(&mut self, peer: String) -> Result<(), String> {
         if ChatKind::from_jid(&peer) != ChatKind::Direct {
             return Err(
-                "Ligações em grupo ainda não funcionam no EmberZap; ligue pelo celular."
-                    .into(),
+                "Ligações em grupo ainda não funcionam no EmberZap; ligue pelo celular.".into(),
             );
         }
         if self.calls.live.is_some() {

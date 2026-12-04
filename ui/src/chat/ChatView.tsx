@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconAttach, IconLock } from "@/icons";
 import type { Jid } from "@/lib/types";
 import { AttachmentPreview } from "./AttachmentPreview";
-import { attachFiles, attachPaths } from "./attachments";
+import { attachFiles } from "./attachments";
 import { backend } from "./backend";
 import { ChatBackdrop, useChatBackground } from "./ChatBackdrop";
 import { Composer } from "./Composer";
@@ -82,42 +82,10 @@ function OpenConversation({ jid }: { jid: Jid }) {
   const title = useChatStore((s) => s.chat?.displayName) || phoneFromJid(jid);
   const [dragging, setDragging] = useState(false);
   const depth = useRef(0);
-  const root = useRef<HTMLDivElement>(null);
   const background = useChatBackground(jid);
 
-  // No app, o Tauri entrega os arquivos arrastados como caminhos, por evento próprio.
-  useEffect(() => {
-    if (!backend.native) return;
-    let off: (() => void) | null = null;
-    let alive = true;
-    const inside = (p: { x: number; y: number }) => {
-      const r = root.current?.getBoundingClientRect();
-      const x = p.x / window.devicePixelRatio;
-      const y = p.y / window.devicePixelRatio;
-      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    };
-    void import("@tauri-apps/api/webview")
-      .then(({ getCurrentWebview }) =>
-        getCurrentWebview().onDragDropEvent((ev) => {
-          const p = ev.payload;
-          if (p.type === "enter" || p.type === "over") setDragging(inside(p.position));
-          else if (p.type === "leave") setDragging(false);
-          else if (p.type === "drop") {
-            setDragging(false);
-            if (inside(p.position) && p.paths.length) void attachPaths(p.paths);
-          }
-        }),
-      )
-      .then((unlisten) => (alive ? (off = unlisten) : unlisten()))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-      off?.();
-    };
-  }, []);
-
   return (
-    <div ref={root} className="fz-chat">
+    <div className="fz-chat">
       <div className="flex min-w-0 flex-1 flex-col">
         <Header jid={jid} />
         <PinnedBar />

@@ -76,7 +76,7 @@ enum Command {
 /// Player único do aplicativo: toca um arquivo por vez no dispositivo de saída escolhido
 /// ([`Player::with_device`]) ou no padrão ([`Player::new`]).
 ///
-/// `Send + Sync`; pode ficar dentro do estado do app egui. Nenhum método bloqueia por mais
+/// `Send + Sync`; pode ficar no estado compartilhado do app. Nenhum método bloqueia por mais
 /// que um `Mutex` curto, exceto [`Player::play`], que abre o arquivo para validar o formato
 /// (poucos ms num arquivo local).
 pub struct Player {

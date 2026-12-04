@@ -74,9 +74,7 @@ fn main() {
 
     let state = match build_state(demo) {
         Ok(state) => state,
-        Err(e) => fatal(&format!(
-            "Não foi possível iniciar o EmberZap:\n{e:#}"
-        )),
+        Err(e) => fatal(&format!("Não foi possível iniciar o EmberZap:\n{e:#}")),
     };
     *lock(&state.pending_open_chat) = lifecycle::open_chat_arg(&args);
     // `--minimized` vem da entrada de inicialização com o Windows (`startup.rs`).
@@ -238,6 +236,7 @@ fn main() {
             commands::import_emoji_font,
             commands::reveal_path,
             commands::save_temp,
+            commands::save_temp_raw,
             commands::import_background,
             commands::import_app_icon,
             commands::voice_start,

@@ -70,6 +70,24 @@ function getBridge(): Promise<Bridge> {
   return bridge;
 }
 
+/** Teto de arrastar/colar no app (o mesmo `MAX_TEMP_RAW_BYTES` do backend): o arquivo inteiro passa pela memória do WebView. */
+export const MAX_TEMP_RAW_BYTES = 1024 * 1024 * 1024;
+
+/**
+ * Só no app: grava em temporário um arquivo que existe apenas no WebView (arrastar, colar) e
+ * devolve o caminho. Vai em bytes crus no corpo do `invoke`, sem base64, com o nome no
+ * cabeçalho. No navegador cada backend simulado tem o seu `saveTemp`.
+ */
+export async function saveTempRaw(fileName: string, file: Blob): Promise<string> {
+  if (file.size > MAX_TEMP_RAW_BYTES) {
+    const mb = (n: number) => Math.ceil(n / (1024 * 1024));
+    throw new Error(`"${fileName}" tem ${mb(file.size)} MB; arrastar ou colar aceita até ${mb(MAX_TEMP_RAW_BYTES)} MB. Use o botão de anexar para arquivos maiores.`);
+  }
+  const core = await import("@tauri-apps/api/core");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return core.invoke<string>("save_temp_raw", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } });
+}
+
 export function errorMessage(e: unknown): string {
   if (typeof e === "string") return e;
   if (e instanceof Error) return e.message;

@@ -690,8 +690,7 @@ pub async fn open_path(app: AppHandle, path: String) -> Res<()> {
         let path = known_file(&app, &state, Path::new(&path))?;
         if is_executable(&path) {
             return Err(
-                "Por segurança o EmberZap não abre programas. Use \"Mostrar na pasta\"."
-                    .into(),
+                "Por segurança o EmberZap não abre programas. Use \"Mostrar na pasta\".".into(),
             );
         }
         // O Explorer abre o arquivo com o aplicativo padrão (sem passar pelo `cmd`).
@@ -774,7 +773,10 @@ fn launch_url(url: &str) -> Res<()> {
     if result.0 as isize > 32 {
         Ok(())
     } else {
-        Err(format!("Não deu para abrir o link (erro {}).", result.0 as isize))
+        Err(format!(
+            "Não deu para abrir o link (erro {}).",
+            result.0 as isize
+        ))
     }
 }
 
@@ -838,10 +840,14 @@ fn safe_file_name(name: &str) -> String {
     }
 }
 
-/// Teto de `save_temp`. Arrastar e colar passam o arquivo inteiro em base64 pelo IPC (o
-/// `dragDropEnabled: false` entrega o drop ao HTML); acima disso fica lento e pesado na
-/// memória, e o botão de anexar (diálogo nativo, só o caminho) serve melhor.
+/// Teto de `save_temp`, que recebe o arquivo em base64 (data URLs e o simulador do navegador).
+/// Acima disso fica lento e pesado na memória.
 const MAX_TEMP_BYTES: usize = 100 * 1024 * 1024;
+
+/// Teto de `save_temp_raw` (arrastar e colar no app). O arquivo inteiro passa pela memória
+/// do WebView, então arquivos maiores vão pelo botão de anexar (diálogo nativo, só o
+/// caminho). A interface confere antes de ler o arquivo (`MAX_TEMP_RAW_BYTES` em `ipc.ts`).
+const MAX_TEMP_RAW_BYTES: usize = 1024 * 1024 * 1024;
 
 fn check_temp_size(file_name: &str, base64_len: usize) -> Res<()> {
     let estimated = base64_len / 4 * 3;
@@ -869,17 +875,75 @@ pub async fn save_temp(app: AppHandle, file_name: String, bytes_base64: String) 
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(payload.trim())
             .map_err(|e| format!("Conteúdo inválido: {e}"))?;
-        // Uma subpasta por arquivo, com o nome original: o nome do arquivo vira o nome do
-        // documento enviado, e um prefixo de data nele aparecia para quem recebe.
-        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        let dir = state.tmp_dir.join(format!("up-{}-{n}", unix_millis()));
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let path = dir.join(safe_file_name(&file_name));
-        std::fs::write(&path, bytes).map_err(|e| format!("Não deu para gravar: {e}"))?;
-        Ok(path.to_string_lossy().into_owned())
+        write_temp(&state.tmp_dir, &file_name, &bytes)
     })
     .await
+}
+
+/// Arrastar e colar no app: os bytes crus do arquivo no corpo do `invoke` (sem base64) e o
+/// nome no cabeçalho `x-file-name`, codificado com `encodeURIComponent`.
+#[tauri::command]
+pub async fn save_temp_raw(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Conteúdo inválido: esperava os bytes do arquivo.".into());
+    };
+    let file_name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|v| v.to_str().ok())
+        .map(percent_decode)
+        .unwrap_or_else(|| "arquivo".to_owned());
+    if bytes.len() > MAX_TEMP_RAW_BYTES {
+        return Err(format!(
+            "\"{}\" tem {} MB; arrastar ou colar aceita até {} MB. Use o botão de anexar para \
+             arquivos maiores.",
+            safe_file_name(&file_name),
+            bytes.len().div_ceil(1024 * 1024),
+            MAX_TEMP_RAW_BYTES / (1024 * 1024)
+        ));
+    }
+    let tmp_dir = app.state::<AppState>().tmp_dir.clone();
+    // Grava direto do corpo emprestado, sem copiar o arquivo para outra tarefa; o runtime do
+    // Tauri é multi-thread, então só esta thread fica ocupada.
+    tokio::task::block_in_place(|| write_temp(&tmp_dir, &file_name, bytes))
+}
+
+/// Grava um anexo em temporário e devolve o caminho. Uma subpasta por arquivo, com o nome
+/// original: o nome do arquivo vira o nome do documento enviado, e um prefixo de data nele
+/// aparecia para quem recebe.
+fn write_temp(tmp_dir: &std::path::Path, file_name: &str, bytes: &[u8]) -> Res<String> {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = SEQ.fetch_add(1, Ordering::Relaxed);
+    let dir = tmp_dir.join(format!("up-{}-{n}", unix_millis()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(safe_file_name(file_name));
+    std::fs::write(&path, bytes).map_err(|e| format!("Não deu para gravar: {e}"))?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Desfaz o `encodeURIComponent` (`%C3%A9` → `é`); sequências inválidas ficam como estão.
+fn percent_decode(text: &str) -> String {
+    let src = text.as_bytes();
+    let mut out = Vec::with_capacity(src.len());
+    let mut i = 0;
+    while i < src.len() {
+        let hex = src
+            .get(i + 1..i + 3)
+            .filter(|h| h.iter().all(u8::is_ascii_hexdigit))
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (src[i], hex) {
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                i += 3;
+            }
+            (b, _) => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 // ───────────────────────────── Áudio ─────────────────────────────
@@ -1185,6 +1249,27 @@ mod tests {
         let error = check_temp_size(r"C:\x\video.mp4", 200 * 1024 * 1024).unwrap_err();
         assert!(error.starts_with("\"video.mp4\" tem 150 MB"), "{error}");
         assert!(error.contains("até 100 MB"), "{error}");
+    }
+
+    #[test]
+    fn file_name_header_is_percent_decoded() {
+        assert_eq!(
+            percent_decode("v%C3%ADdeo%20f%C3%A9rias.mp4"),
+            "vídeo férias.mp4"
+        );
+        assert_eq!(percent_decode("plain.txt"), "plain.txt");
+        // Sequências incompletas ou inválidas ficam como vieram.
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("a%zzb%+5"), "a%zzb%+5");
+    }
+
+    #[test]
+    fn temp_file_keeps_the_original_name() {
+        let dir = std::env::temp_dir().join(format!("emberzap-test-{}", unix_millis()));
+        let path = write_temp(&dir, r"..\x\foto: praia?.jpg", b"jpeg").unwrap();
+        assert!(path.ends_with("foto_ praia_.jpg"), "{path}");
+        assert_eq!(std::fs::read(&path).unwrap(), b"jpeg");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

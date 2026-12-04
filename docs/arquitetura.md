@@ -4,35 +4,37 @@ Este documento explica como as peças se encaixam e por que foram desenhadas
 assim. Para compilar e usar, veja o [README](../README.md).
 
 > [!NOTE]
-> O app desktop atual é o de `src-tauri` (Tauri 2) com a interface React de `ui/`. As
-> seções sobre `emberzap-ui` (egui) descrevem a primeira interface, que continua no
-> workspace (`crates/ui`, `crates/app`); o contrato `Command`/`Event` e o `ChatStore`
-> são os mesmos nas duas.
+> O app desktop é o de `src-tauri` (Tauri 2), com a interface React de `ui/`. A primeira
+> interface, em egui (`crates/ui`, `crates/app`), foi removida na versão 0.1.4; o
+> contrato `Command`/`Event` e o `ChatStore` não mudaram.
 
 ## Visão geral
 
 ```mermaid
 graph LR
-    subgraph principal["thread principal"]
-        UI["emberzap-ui<br/>(egui/eframe)"]
+    subgraph app["emberzap-app (src-tauri)"]
+        UI["interface React<br/>(WebView2)"]
+        CMD["commands do Tauri"]
     end
     subgraph backend["thread do backend"]
         WA["emberzap-wa<br/>(runtime tokio)"]
         WR[("whatsapp-rust")]
     end
     DB[("emberzap-store<br/>chats.db")]
-    OS["emberzap-desktop<br/>(toasts, barra de tarefas)"]
+    OS["Windows<br/>(toasts, bandeja, barra de tarefas)"]
 
-    UI -- "Command (canal mpsc)" --> WA
-    WA -- "Event (EventSink)" --> UI
+    UI -- "invoke" --> CMD
+    CMD -- "Command (canal mpsc)" --> WA
+    WA -- "Event (EventSink)" --> CMD
+    CMD -- "wa://event" --> UI
     WA -- "grava" --> DB
-    UI -- "lê" --> DB
+    CMD -- "lê" --> DB
     WA <--> WR
-    UI -- "Notification (NotifySink)" --> OS
+    CMD -- "notificações" --> OS
 ```
 
-O workspace tem nove crates. Só uma delas, `emberzap-core`, é conhecida por
-todas; as outras dependem dela e não umas das outras (a exceção são os binários,
+O workspace tem dez pacotes. Só um deles, `emberzap-core`, é conhecido por
+todos; os outros dependem dele e não uns dos outros (a exceção são os binários,
 que montam as peças):
 
 | Crate | Depende de | Responsabilidade |
@@ -40,13 +42,13 @@ que montam as peças):
 | `emberzap-core` | `tokio` (só `sync`) | modelo de domínio, `Command`/`Event`, trait `ChatStore` |
 | `emberzap-store` | core, `rusqlite` | `SqliteChatStore`: o `ChatStore` em SQLite |
 | `emberzap-wa` | core, media (`probe` da nota de voz), `whatsapp-rust`, `tokio` | backend de protocolo: traduz WhatsApp ⇄ contrato do core |
-| `emberzap-ui` | core, `eframe`/`egui` | interface gráfica e o backend de demonstração |
+| `emberzap-demo` | core, store | backend de demonstração (`--demo`), sem conta do WhatsApp |
 | `emberzap-desktop` | core, `windows` | toasts, instância única, ícone, selo na barra de tarefas, pasta de dados |
 | `emberzap-media` | core | áudio |
 | `emberzap-tui` | core (+ store, wa, desktop com a feature `full`) | cliente de terminal |
 | `emberzap-cli` | core, export (+ store, wa, desktop com a feature `full`) | automação e exportação |
 | `emberzap-export` | core, `zip` | "Exportar conversa" (txt do WhatsApp, HTML, JSON, `.zip` com mídia), usado pela CLI e pelo app |
-| `emberzap` (app) | todas as acima menos tui/cli/media | `main`: escolhe o backend (real ou `--demo`) e abre a janela |
+| `emberzap-app` (`src-tauri`) | core, store, wa, demo, desktop, media, export | o app: escolhe o backend (real ou `--demo`), abre a janela e expõe os commands à interface React |
 
 Consequência prática: dá para trocar o armazenamento (outro banco, memória) ou
 o backend (demonstração, outro protocolo) sem tocar na interface, e a interface,
@@ -149,36 +151,33 @@ Estão documentadas na própria trait; as mais importantes:
 
 ```mermaid
 graph TB
-    main["main()<br/>thread principal"] -->|"emberzap_ui::run (bloqueia)"| egui["loop do eframe/egui"]
-    egui -->|"make_backend(sink)"| spawn["emberzap_wa::spawn"]
+    main["main()<br/>thread principal"] -->|"tauri::Builder::run"| loop["loop de eventos do Tauri<br/>(janela, WebView2, bandeja)"]
+    loop -->|"start_backend(sink)"| spawn["emberzap_wa::spawn<br/>(ou emberzap_demo::spawn_in)"]
     spawn --> bt["thread do backend<br/>runtime tokio"]
     bt --> blocking["spawn_blocking<br/>chamadas ao SQLite"]
-    bt -->|"sink(Event)"| queue["fila de eventos da UI<br/>+ ctx.request_repaint()"]
-    queue --> egui
-    notify["thread de notificações<br/>(emberzap-desktop)"]
-    egui -->|"NotifySink"| notify
+    bt -->|"sink(Event)"| emit["events.rs<br/>emite wa://event"]
+    emit --> webview["interface React"]
+    emit --> notify["thread de notificações<br/>(notify.rs)"]
 ```
 
-- **egui na thread principal.** O eframe precisa ser dono da thread principal
-  (o Windows entrega as mensagens da janela à thread que a criou). `emberzap_ui::run`
-  bloqueia até a janela fechar e, ao sair, envia `Command::Shutdown`.
+- **Tauri na thread principal.** O loop de eventos do Tauri é dono da janela (o Windows
+  entrega as mensagens da janela à thread que a criou). Ao sair, `lifecycle.rs` envia
+  `Command::Shutdown` e espera o backend terminar antes do `exit`.
 - **tokio na thread do backend.** `emberzap-wa` cria o próprio runtime numa thread
-  dedicada. A interface não depende de tokio (o core só usa `tokio::sync::mpsc`,
-  cujo `send` funciona fora de um runtime), e um travamento no protocolo não congela a janela.
-- **O `EventSink` pode ser chamado de qualquer thread.** O da interface enfileira
-  o evento e chama `ctx.request_repaint()` para acordar o loop do egui, que fica
-  ocioso enquanto nada muda.
+  dedicada, separado do runtime do Tauri, e um travamento no protocolo não congela a janela.
+- **O `EventSink` pode ser chamado de qualquer thread.** O do app (`events.rs`) converte o
+  `Event` em `BackendEvent`, emite `wa://event` para a interface e repassa à thread de
+  notificações o que interessa a ela.
 - **SQLite fora do executor.** O `ChatStore` é síncrono; dentro do backend toda
   chamada passa por `tokio::task::spawn_blocking` (helper `with_store` em
   `crates/wa/src/outbound.rs`). O `SqliteChatStore` serializa o acesso com um
   `Mutex<Connection>`, usa WAL (leituras da interface não esperam escritas longas)
   e `busy_timeout` de 5 s.
-- **Leituras da interface são síncronas**, direto na thread principal: são
-  consultas pequenas e indexadas. Se alguma ficar lenta, o lugar de otimizar é a
-  consulta, não mover a leitura de thread.
-- **Notificações** têm uma thread própria em `emberzap-desktop`: o `NotifySink` só
-  enfileira, e a thread agrupa por conversa (no máximo um toast a cada 3 s por
-  conversa) e fala com o WinRT.
+- **Leituras da interface** passam pelos commands do Tauri, que leem o store em
+  `spawn_blocking` (helper `blocking` em `src-tauri/src/commands.rs`): são consultas
+  pequenas e indexadas. Se alguma ficar lenta, o lugar de otimizar é a consulta.
+- **Notificações** têm uma thread própria (`src-tauri/src/notify.rs`): ela relê o store
+  para decidir se a mensagem merece toast e chama `toast.rs`, que fala com o WinRT.
 
 ## Modelo de dados
 
@@ -291,12 +290,11 @@ mudar o formato exige continuar lendo o antigo (os bytes ficam no disco).
 `--demo` abre `demo.db` em vez de `chats.db`, e a TUI em modo demonstração usa
 um armazenamento em memória: dados falsos nunca se misturam com os reais.
 
-### Ícone e versão do `.exe` sem dependência de build
+### Ícone e versão do `.exe`
 
-`crates/app/build.rs` monta o arquivo `.res` (ícone + `VS_VERSIONINFO`) byte a
-byte e o passa ao `link.exe`. Não precisa de `winresource`/`rc.exe`; só funciona
-no alvo MSVC, e nos outros alvos não faz nada. O `.ico` é gerado por
-`packaging/make-icon.ps1`.
+O `tauri-build` embute o ícone (`src-tauri/icons`) e a versão do workspace no `.exe`.
+Quando o usuário escolhe outro ícone, `src-tauri/src/shell_icon.rs` regrava o recurso de
+ícone do próprio executável.
 
 ### Notificações sem atalho obrigatório
 
@@ -316,7 +314,7 @@ Windows associa a janela ao ID do atalho; aberto direto pelo `.exe` (ex.: o
 com um atalho fixado. Os toasts funcionam nos dois casos.
 
 Selo de não lidas e botão piscando usam `ITaskbarList3`/`FlashWindowEx`
-(`set_taskbar_badge`, `flash_taskbar`). Não há ícone na bandeja.
+(`set_taskbar_badge`, `flash_taskbar`). O ícone na bandeja fica em `src-tauri/src/tray.rs`.
 
 ## Como adicionar uma funcionalidade ponta a ponta
 
@@ -330,7 +328,7 @@ Exemplo: **fixar/desafixar uma conversa** a partir do app.
    Se o dado ainda não existe no modelo, acrescente o campo em `model.rs` (aqui
    `Chat.pinned` e `ChatPatch.pinned` já existem). Mudar o core quebra a
    compilação de todos os `match` exaustivos — é intencional: o compilador lista
-   o que falta (backend real, demonstração da UI, demonstração da TUI).
+   o que falta (backend real, `emberzap-demo`, demonstração da TUI).
 
 2. **Armazenamento (`emberzap-store`)** — se precisou de coluna nova, acrescente
    uma **nova** entrada em `MIGRATIONS` (`ALTER TABLE …`), atualize as constantes
@@ -345,14 +343,15 @@ Exemplo: **fixar/desafixar uma conversa** a partir do app.
    Trate também o caminho de **entrada**: quando outro aparelho fixar a conversa,
    o evento de app state que chega deve aplicar o mesmo `patch_chat` e emitir o mesmo evento.
 
-4. **Demonstração** — implemente o comando nos backends falsos (`emberzap-ui`
-   `demo`, `emberzap-tui` `demo.rs`) gravando direto no store, para a funcionalidade
+4. **Demonstração** — implemente o comando nos backends falsos (`crates/demo`,
+   `crates/tui/src/demo.rs`) gravando direto no store, para a funcionalidade
    poder ser testada sem conta.
 
-5. **Interface (`emberzap-ui`, e TUI/CLI se fizer sentido)** — adicione a ação
-   (menu de contexto da conversa) que chama `env.send(Command::SetPinned { … })`.
-   **Não** altere o estado local otimisticamente: a lista se reordena sozinha
-   quando chegar o `ChatsChanged` e a lista for relida.
+5. **App e interface (e TUI/CLI se fizer sentido)** — crie o command em
+   `src-tauri/src/commands.rs` que envia `Command::SetPinned { … }`, exponha em
+   `ui/src/lib/ipc.ts` (e no simulador `ui/src/lib/mock.ts`) e adicione a ação no menu de
+   contexto da conversa. **Não** altere o estado local otimisticamente: a lista se
+   reordena sozinha quando chegar o `ChatsChanged` e a lista for relida.
 
 6. **Verificação** — `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
    `cargo test --workspace`, e teste manual com `--demo` e com um número secundário.

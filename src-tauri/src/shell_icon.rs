@@ -225,7 +225,9 @@ mod platform {
         FindResourceExW, LOAD_LIBRARY_AS_DATAFILE, LOAD_LIBRARY_AS_IMAGE_RESOURCE, LoadLibraryExW,
         LoadResource, LockResource, SizeofResource, UpdateResourceW,
     };
-    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
+    use windows::Win32::UI::Shell::PropertiesSystem::{
+        IPropertyStore, SHGetPropertyStoreForWindow,
+    };
     use windows::Win32::UI::Shell::{
         SHCNE_ASSOCCHANGED, SHCNE_UPDATEITEM, SHCNF_IDLIST, SHCNF_PATHW, SHChangeNotify,
     };
@@ -312,7 +314,8 @@ mod platform {
             .and_then(|s| s.to_str())
             .context("nome do executável")?;
         let fresh = dir_of_exe.join(format!("{stem}.icon-new.exe"));
-        std::fs::copy(&exe, &fresh).with_context(|| format!("copiando para {}", fresh.display()))?;
+        std::fs::copy(&exe, &fresh)
+            .with_context(|| format!("copiando para {}", fresh.display()))?;
         if let Err(e) = write_icon_resources(&fresh, &entries) {
             let _ = std::fs::remove_file(&fresh);
             return Err(e);
@@ -336,7 +339,12 @@ mod platform {
         let path = HSTRING::from(exe.as_os_str());
         // SAFETY: `path` vive até o fim da chamada; os avisos não guardam o ponteiro.
         unsafe {
-            SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, Some(path.as_ptr().cast()), None);
+            SHChangeNotify(
+                SHCNE_UPDATEITEM,
+                SHCNF_PATHW,
+                Some(path.as_ptr().cast()),
+                None,
+            );
             SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
         }
         log::info!("ícone do executável trocado");
@@ -608,7 +616,13 @@ mod tests {
         let entries = parse_ico(&ico).unwrap();
         let sizes: Vec<u32> = entries
             .iter()
-            .map(|e| if e.width == 0 { 256 } else { u32::from(e.width) })
+            .map(|e| {
+                if e.width == 0 {
+                    256
+                } else {
+                    u32::from(e.width)
+                }
+            })
             .collect();
         assert_eq!(sizes, ICO_SIZES);
         assert!(entries.iter().all(|e| e.data.starts_with(b"\x89PNG")));

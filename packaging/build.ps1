@@ -8,10 +8,11 @@
       emberzap-<versão>-x64-portable.zip  emberzap.exe + LICENSE.txt + README.md
       SHA256SUMS.txt                      somas dos arquivos acima
 
-    A versão vem do Cargo.toml do pacote `emberzap` (crates/app).
+    A versão vem do Cargo.toml do pacote `emberzap-app` (src-tauri), que herda a do
+    workspace. O build compila antes a interface (`pnpm --dir ui build`).
 
     Requisitos: Rust com o alvo x86_64-pc-windows-msvc (Build Tools do Visual
-    Studio com "Desenvolvimento para desktop com C++") e, para o instalador,
+    Studio com "Desenvolvimento para desktop com C++"), Node com pnpm e, para o instalador,
     o Inno Setup 6.3+:
         winget install --id JRSoftware.InnoSetup -e
 
@@ -19,7 +20,7 @@
     do executável.
 
 .PARAMETER SkipBuild
-    Não chama o cargo; usa o emberzap.exe que já estiver em target\release.
+    Não compila nada; usa o emberzap.exe que já estiver em target\release.
 
 .PARAMETER Locked
     Passa --locked ao cargo (o CI de release usa): falha se o Cargo.lock
@@ -78,13 +79,16 @@ try {
 
     $metadata = (& cargo metadata --format-version 1 --no-deps) | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0) { throw 'cargo metadata falhou' }
-    $package = $metadata.packages | Where-Object { $_.name -eq 'emberzap' }
-    if (-not $package) { throw 'pacote emberzap não encontrado no workspace' }
+    $package = $metadata.packages | Where-Object { $_.name -eq 'emberzap-app' }
+    if (-not $package) { throw 'pacote emberzap-app não encontrado no workspace' }
     $version = $package.version
     $exe = Join-Path $metadata.target_directory 'release\emberzap.exe'
 
     if (-not $SkipBuild) {
-        $cargoArgs = @('build', '-p', 'emberzap', '--release')
+        Write-Host '==> pnpm --dir ui build'
+        Invoke-Native pnpm @('--dir', 'ui', 'build')
+        # `custom-protocol` embute a interface compilada no .exe (sem ele, o app abre o servidor do Vite).
+        $cargoArgs = @('build', '-p', 'emberzap-app', '--release', '--features', 'tauri/custom-protocol')
         if ($Locked) { $cargoArgs += '--locked' }
         Write-Host "==> cargo $($cargoArgs -join ' ')"
         Invoke-Native cargo $cargoArgs

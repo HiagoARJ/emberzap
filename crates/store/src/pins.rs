@@ -41,7 +41,13 @@ pub(crate) fn set(
          ON CONFLICT (chat, id, from_me) DO UPDATE SET \
             pinned_at = excluded.pinned_at, expires_at = excluded.expires_at",
     )?
-    .execute(params![key.chat, key.id, key.from_me, pinned_at, expires_at])?;
+    .execute(params![
+        key.chat,
+        key.id,
+        key.from_me,
+        pinned_at,
+        expires_at
+    ])?;
     conn.prepare_cached(
         "DELETE FROM pinned_messages WHERE chat = ?1 AND rowid NOT IN ( \
             SELECT rowid FROM pinned_messages WHERE chat = ?1 \

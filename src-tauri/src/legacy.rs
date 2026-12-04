@@ -77,12 +77,15 @@ fn rebase_value(value: &mut serde_json::Value, from: &str, to: &str) -> bool {
             }
             _ => false,
         },
+        // `|`, não `any`: todos os itens precisam ser reescritos, mesmo depois do primeiro.
         serde_json::Value::Array(items) => items
             .iter_mut()
-            .fold(false, |any, item| rebase_value(item, from, to) || any),
+            .map(|item| rebase_value(item, from, to))
+            .fold(false, |any, changed| any | changed),
         serde_json::Value::Object(map) => map
             .values_mut()
-            .fold(false, |any, item| rebase_value(item, from, to) || any),
+            .map(|item| rebase_value(item, from, to))
+            .fold(false, |any, changed| any | changed),
         _ => false,
     }
 }
@@ -100,7 +103,10 @@ mod tests {
             "theme": "dark",
         });
         assert!(rebase_value(&mut value, r"C:\L\ferrozap", r"C:\L\emberzap"));
-        assert_eq!(value["chatBackgroundDark"]["imagePath"], r"C:\L\emberzap\backgrounds\a.jpg");
+        assert_eq!(
+            value["chatBackgroundDark"]["imagePath"],
+            r"C:\L\emberzap\backgrounds\a.jpg"
+        );
         assert_eq!(value["customEmojiFontPath"], r"C:\L\emberzap\fonts\e.ttf");
         assert_eq!(value["outra"], r"C:\L\ferrozapx\nao.txt");
     }

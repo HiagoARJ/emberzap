@@ -1,10 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/store", "crates/wa", "crates/ui", "crates/app", "crates/desktop", "crates/tui", "crates/media", "crates/cli", "crates/demo", "crates/export", "src-tauri"]
+members = ["crates/core", "crates/store", "crates/wa", "crates/desktop", "crates/tui", "crates/media", "crates/cli", "crates/demo", "crates/export", "src-tauri"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 license = "MIT"
 

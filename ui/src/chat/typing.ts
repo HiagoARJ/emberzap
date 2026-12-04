@@ -1,4 +1,4 @@
-// "digitando…" enviado pelo compositor — porte de `Composer::on_user_input` do egui.
+// "digitando…" enviado pelo compositor — lógica herdada da antiga interface egui.
 
 /** Parado por esse tempo, o "digitando…" é desligado. */
 export const TYPING_IDLE_MS = 5_000;

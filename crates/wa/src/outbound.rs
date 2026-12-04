@@ -395,8 +395,14 @@ async fn send_text(
 fn mention_users(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (at, _) in text.match_indices('@') {
-        let glued = text[..at].chars().next_back().is_some_and(char::is_alphanumeric);
-        let digits: String = text[at + 1..].chars().take_while(char::is_ascii_digit).collect();
+        let glued = text[..at]
+            .chars()
+            .next_back()
+            .is_some_and(char::is_alphanumeric);
+        let digits: String = text[at + 1..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
         let next_glued = text[at + 1 + digits.len()..]
             .chars()
             .next()
@@ -424,7 +430,11 @@ async fn group_mentions(ctx: &Ctx, group: &Jid, text: String) -> (String, String
     let mut jids = Vec::with_capacity(users.len());
     for user in users {
         let is_lid = user.len() > 13;
-        let jid = if is_lid { Jid::lid(user.as_str()) } else { Jid::pn(user.as_str()) };
+        let jid = if is_lid {
+            Jid::lid(user.as_str())
+        } else {
+            Jid::pn(user.as_str())
+        };
         let entry = ctx.client.get_lid_pn_entry(&jid).await.ok().flatten();
         let phone = entry.as_ref().map(|e| e.phone_number.to_string());
         let target = match (lid_group, is_lid, entry) {
@@ -450,8 +460,7 @@ async fn group_mentions(ctx: &Ctx, group: &Jid, text: String) -> (String, String
 pub(crate) fn quote_parts(original: &Message, target: &str) -> (wa::ContextInfo, Quoted) {
     let body = quoted_body(&original.content);
     let cross_chat = original.key.chat != target;
-    let mut context =
-        build_quote_context(original.key.id.clone(), original.sender.clone(), &body);
+    let mut context = build_quote_context(original.key.id.clone(), original.sender.clone(), &body);
     if cross_chat {
         context.remote_jid = Some(original.key.chat.clone());
     }
@@ -1441,8 +1450,8 @@ async fn react(ctx: &Ctx, key: MessageKey, emoji: String) -> Result<()> {
 /// "Fixar"/"Desafixar": `pinInChatMessage` com a chave da mensagem e, ao fixar, o prazo no
 /// `messageContextInfo` (como o WhatsApp Web manda).
 async fn pin(ctx: &Ctx, key: MessageKey, pinned: bool, duration_secs: u32) -> Result<()> {
-    use whatsapp_rust::waproto::buffa::MessageField;
     use wa::message::pin_in_chat_message::Type as PinType;
+    use whatsapp_rust::waproto::buffa::MessageField;
 
     let chat = parse_jid(&key.chat)?;
     let message = load_message(ctx, &key).await?;
@@ -1456,7 +1465,6 @@ async fn pin(ctx: &Ctx, key: MessageKey, pinned: bool, duration_secs: u32) -> Re
                 PinType::UNPIN_FOR_ALL
             }),
             sender_timestamp_ms: Some(at * 1000),
-            ..Default::default()
         }),
         message_context_info: if pinned {
             MessageField::some(wa::MessageContextInfo {

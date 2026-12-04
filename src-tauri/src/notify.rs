@@ -268,7 +268,12 @@ fn decide(
         "Nova mensagem".to_owned()
     };
     // Grupo como no WhatsApp: o grupo no título e "Pessoa: mensagem" embaixo.
-    let body = match group_sender(&mut resolver, chat, &message.sender, message.sender_name.as_deref()) {
+    let body = match group_sender(
+        &mut resolver,
+        chat,
+        &message.sender,
+        message.sender_name.as_deref(),
+    ) {
         Some(sender) => format!("{sender}: {body}"),
         None => body,
     };

@@ -610,7 +610,10 @@ impl Inbound {
                     } else {
                         lids.normalize_str(&q.sender)
                     };
-                    q.chat = q.chat.map(|c| lids.normalize_str(&c)).filter(|c| *c != chat);
+                    q.chat = q
+                        .chat
+                        .map(|c| lids.normalize_str(&c))
+                        .filter(|c| *c != chat);
                     q
                 });
                 let push_name = Some(info.push_name.trim().to_owned()).filter(|n| !n.is_empty());

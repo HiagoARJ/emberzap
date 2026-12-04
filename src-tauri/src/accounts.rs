@@ -129,7 +129,10 @@ pub fn label(state: &AppState) -> String {
     match lock(&state.account).as_ref() {
         Some(account) => match account.push_name.as_deref().map(str::trim) {
             Some(name) if !name.is_empty() => name.to_owned(),
-            _ => format!("+{}", account.jid.split(['@', ':']).next().unwrap_or_default()),
+            _ => format!(
+                "+{}",
+                account.jid.split(['@', ':']).next().unwrap_or_default()
+            ),
         },
         None => "Nova conta".to_owned(),
     }
@@ -414,10 +417,19 @@ mod tests {
 
     #[test]
     fn profile_arg_accepts_only_safe_ids() {
-        assert_eq!(profile_arg(&args(&["x.exe", "--profile", "conta-2"])), Some("conta-2".into()));
-        assert_eq!(profile_arg(&args(&["x.exe", "--profile=conta-3"])), Some("conta-3".into()));
+        assert_eq!(
+            profile_arg(&args(&["x.exe", "--profile", "conta-2"])),
+            Some("conta-2".into())
+        );
+        assert_eq!(
+            profile_arg(&args(&["x.exe", "--profile=conta-3"])),
+            Some("conta-3".into())
+        );
         assert_eq!(profile_arg(&args(&["x.exe", "--minimized"])), None);
-        assert_eq!(profile_arg(&args(&["x.exe", "--profile", r"..\fora"])), None);
+        assert_eq!(
+            profile_arg(&args(&["x.exe", "--profile", r"..\fora"])),
+            None
+        );
         assert_eq!(profile_arg(&args(&["x.exe", "--profile", "Conta"])), None);
         assert_eq!(profile_arg(&args(&["x.exe", "--profile"])), None);
     }
@@ -425,7 +437,10 @@ mod tests {
     #[test]
     fn identifier_keeps_the_main_one() {
         assert_eq!(identifier(BASE_IDENTIFIER, None), "com.emberzap.desktop");
-        assert_eq!(identifier(BASE_IDENTIFIER, Some("conta-2")), "com.emberzap.desktop.conta-2");
+        assert_eq!(
+            identifier(BASE_IDENTIFIER, Some("conta-2")),
+            "com.emberzap.desktop.conta-2"
+        );
     }
 
     #[test]
@@ -448,6 +463,9 @@ mod tests {
             r"C:\dados\emberzap\profiles\conta-2\fonts\e.ttf"
         );
         assert_eq!(value["outro"], r"C:\dados\emberzap\chats.db");
-        assert_eq!(value["lista"][0], r"C:\dados\emberzap\profiles\conta-2\icon\custom.png");
+        assert_eq!(
+            value["lista"][0],
+            r"C:\dados\emberzap\profiles\conta-2\icon\custom.png"
+        );
     }
 }

@@ -51,7 +51,9 @@ impl SkipId3 {
             if file.read_exact(&mut header).is_err() || &header[..3] != b"ID3" {
                 break;
             }
-            let size = header[6..10].iter().fold(0u64, |n, &b| (n << 7) | u64::from(b & 0x7f));
+            let size = header[6..10]
+                .iter()
+                .fold(0u64, |n, &b| (n << 7) | u64::from(b & 0x7f));
             let footer = if header[5] & 0x10 != 0 { 10 } else { 0 };
             let next = start + 10 + size + footer;
             if next >= total {
@@ -60,7 +62,11 @@ impl SkipId3 {
             start = next;
         }
         file.seek(SeekFrom::Start(start))?;
-        Ok(Self { file, start, len: total - start })
+        Ok(Self {
+            file,
+            start,
+            len: total - start,
+        })
     }
 }
 
@@ -79,7 +85,10 @@ impl Seek for SkipId3 {
         let at = self.file.seek(target)?;
         if at < self.start {
             self.file.seek(SeekFrom::Start(self.start))?;
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "seek antes do início"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "seek antes do início",
+            ));
         }
         Ok(at - self.start)
     }

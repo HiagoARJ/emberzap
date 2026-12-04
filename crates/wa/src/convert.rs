@@ -1341,7 +1341,6 @@ mod tests {
                 key: key("XYZ", false, Some("5511777777777@s.whatsapp.net")),
                 r#type: Some(kind),
                 sender_timestamp_ms: Some(1_700_000_000_000),
-                ..Default::default()
             }),
             message_context_info: match duration {
                 Some(secs) => MessageField::some(wa::MessageContextInfo {

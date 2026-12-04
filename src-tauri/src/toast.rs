@@ -140,9 +140,7 @@ fn toast_xml(title: &str, body: &str, image: Option<&Path>, account: Option<&str
         push_escaped(&mut xml, account, MAX_TITLE_CHARS);
         xml.push_str("</text>");
     }
-    xml.push_str(
-        "</binding></visual><audio src=\"ms-winsoundevent:Notification.IM\"/></toast>",
-    );
+    xml.push_str("</binding></visual><audio src=\"ms-winsoundevent:Notification.IM\"/></toast>");
     xml
 }
 
@@ -406,12 +404,19 @@ mod tests {
     #[test]
     fn account_goes_in_the_attribution() {
         let xml = toast_xml("Grupo", "Ana: oi", None, Some("Trabalho & cia"));
-        assert!(xml.contains(r#"<text placement="attribution">Trabalho &amp; cia</text></binding>"#));
+        assert!(
+            xml.contains(r#"<text placement="attribution">Trabalho &amp; cia</text></binding>"#)
+        );
     }
 
     #[test]
     fn photo_goes_left_in_a_circle() {
-        let xml = toast_xml("Ana", "oi", Some(Path::new(r"C:\dados\avatars\a&b.jpg")), None);
+        let xml = toast_xml(
+            "Ana",
+            "oi",
+            Some(Path::new(r"C:\dados\avatars\a&b.jpg")),
+            None,
+        );
         assert!(xml.contains(
             r#"<image placement="appLogoOverride" hint-crop="circle" src="file:///C:/dados/avatars/a&amp;b.jpg"/>"#
         ));

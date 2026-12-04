@@ -168,7 +168,7 @@ pub fn single_instance(app_id: &str) -> anyhow::Result<Option<InstanceGuard>> {
     instance::acquire(app_id)
 }
 
-/// Ícone da janela/app (256×256 RGBA) para `ViewportBuilder::with_icon`.
+/// Ícone padrão da janela/app (256×256 RGBA).
 pub fn app_icon() -> AppIcon {
     icon::draw_app_icon(256)
 }
@@ -176,8 +176,7 @@ pub fn app_icon() -> AppIcon {
 /// Mostra o número de não lidas sobre o botão da janela na barra de tarefas
 /// (`0` remove o selo; acima de 9 aparece "9+").
 ///
-/// `hwnd` é o `HWND` da janela como inteiro; com eframe, obtenha-o de
-/// `frame.window_handle()` (`RawWindowHandle::Win32(h)` → `h.hwnd.get()`). Chame de
+/// `hwnd` é o `HWND` da janela como inteiro (no Tauri, `window.hwnd()`). Chame de
 /// preferência na thread da interface; chamadas repetidas com o mesmo valor são baratas.
 pub fn set_taskbar_badge(hwnd: isize, unread: u32) {
     taskbar::set_badge(hwnd, unread);

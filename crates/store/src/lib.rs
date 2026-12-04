@@ -19,8 +19,8 @@ mod calls;
 mod chat_menu;
 mod hd_media;
 mod link_preview;
-mod pins;
 mod media_ops;
+mod pins;
 mod receipts;
 mod status;
 #[cfg(test)]

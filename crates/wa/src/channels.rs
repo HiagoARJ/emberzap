@@ -745,10 +745,16 @@ pub(crate) fn on_message(ctx: &Ctx, chat: &str) {
                     ..Default::default()
                 };
                 let jid = chat.clone();
-                if with_store(&ctx, move |store| store.patch_chat(&jid, &patch)).await.is_ok() {
+                if with_store(&ctx, move |store| store.patch_chat(&jid, &patch))
+                    .await
+                    .is_ok()
+                {
                     ctx.emit(Event::ChatsChanged);
                 }
-                if channel_avatar(&ctx, &chat, raw.picture.as_deref(), true).await.is_none() {
+                if channel_avatar(&ctx, &chat, raw.picture.as_deref(), true)
+                    .await
+                    .is_none()
+                {
                     avatar_fallback(&ctx, &chat).await;
                 }
             }

@@ -301,8 +301,7 @@ pub async fn start_call(app: AppHandle, jid: String) -> Res<()> {
         ChatKind::Direct => {}
         ChatKind::Group => {
             return Err(
-                "Ligações em grupo ainda não funcionam no EmberZap; ligue pelo celular."
-                    .into(),
+                "Ligações em grupo ainda não funcionam no EmberZap; ligue pelo celular.".into(),
             );
         }
         ChatKind::Newsletter | ChatKind::Broadcast => {

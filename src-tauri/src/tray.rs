@@ -18,12 +18,22 @@ fn menu<M: Manager<Wry>>(app: &M) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::with_items(app, &[&open, &add, &separator, &quit])?;
     // Conta extra: pode ser removida. Principal com extras: sair de todas de uma vez.
     if emberzap_desktop::profile().is_some() {
-        let remove =
-            MenuItem::with_id(app, "remove-account", "Remover esta conta", true, None::<&str>)?;
+        let remove = MenuItem::with_id(
+            app,
+            "remove-account",
+            "Remover esta conta",
+            true,
+            None::<&str>,
+        )?;
         menu.insert(&remove, 2)?;
     } else if !crate::accounts::extra_ids().is_empty() {
-        let quit_all =
-            MenuItem::with_id(app, "quit-all", "Sair de todas as contas", true, None::<&str>)?;
+        let quit_all = MenuItem::with_id(
+            app,
+            "quit-all",
+            "Sair de todas as contas",
+            true,
+            None::<&str>,
+        )?;
         menu.append(&quit_all)?;
     }
     Ok(menu)

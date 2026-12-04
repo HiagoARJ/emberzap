@@ -5,8 +5,7 @@
 //! `EMBERZAP_DEMO_CHATS=N` acrescenta N conversas extras (para testar listas
 //! longas) e `EMBERZAP_DEMO_PAIRING=1` para na tela de pareamento.
 //!
-//! Não depende de nenhuma interface: a egui (`emberzap-ui`) e o app Tauri usam
-//! o mesmo backend.
+//! Não depende de nenhuma interface: o app Tauri (`--demo`) usa o mesmo backend.
 
 mod calls;
 mod channels;

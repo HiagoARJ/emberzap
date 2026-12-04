@@ -9,7 +9,7 @@
 //! - [`probe`]: duração + forma de onda de um arquivo existente.
 //!
 //! Tudo é Rust puro (cpal/WASAPI, symphonia, symphonia-opus, opus-pure, rubato): não precisa
-//! de CMake, pkg-config nem libopus. Veja o README da crate para o uso com egui.
+//! de CMake, pkg-config nem libopus. Veja o README da crate para o uso no app.
 
 mod call_audio;
 mod decode;

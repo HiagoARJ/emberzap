@@ -1,7 +1,8 @@
 // Chegada de anexos: diálogo nativo (app), `<input type=file>`, colar e arrastar (navegador e
-// app). Arquivo que só existe na memória do WebView vira arquivo temporário via `saveTemp`.
+// app). Arquivo que só existe na memória do WebView vira arquivo temporário: no app em bytes
+// crus (`saveTempRaw`), no navegador em base64 pelo `saveTemp` simulado.
 import { toast } from "sonner";
-import { errorMessage } from "@/lib/ipc";
+import { errorMessage, saveTempRaw } from "@/lib/ipc";
 import type { MediaKind } from "@/lib/types";
 import { backend } from "./backend";
 import { kindForName } from "./messages";
@@ -39,7 +40,7 @@ async function previewFor(path: string, kind: MediaKind): Promise<string | null>
   }
 }
 
-/** Caminhos já no disco (diálogo nativo, arrastar no app). */
+/** Caminhos já no disco (diálogo nativo). */
 export async function attachPaths(paths: string[], pick: PickKind | null = null): Promise<void> {
   const list: Attachment[] = [];
   for (const path of paths) {
@@ -62,6 +63,11 @@ function readBase64(file: File): Promise<string> {
   });
 }
 
+async function saveTemp(name: string, file: File): Promise<string> {
+  if (backend.native) return saveTempRaw(name, file);
+  return backend.api.saveTemp(name, await readBase64(file));
+}
+
 function nameForBlob(file: File): string {
   if (file.name && file.name !== "image.png") return file.name;
   const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
@@ -77,7 +83,7 @@ export async function attachFiles(files: File[], pick: PickKind | null = null): 
   for (const file of files) {
     const name = nameForBlob(file);
     try {
-      const path = await backend.api.saveTemp(name, await readBase64(file));
+      const path = await saveTemp(name, file);
       const kind = kindFor(name, pick);
       const previewUrl = /^(image|video)\//.test(file.type) ? URL.createObjectURL(file) : null;
       list.push({ id: newId(), path, name, size: file.size, kind, previewUrl, caption: "" });
