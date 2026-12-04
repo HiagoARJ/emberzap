@@ -1,0 +1,76 @@
+[package]
+name = "ferrozap-app"
+description = "ferrozap: cliente WhatsApp para desktop (app Tauri 2 + interface React em ui/)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ferrozap"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+anyhow = "1.0.104"
+base64 = "0.22.1"
+env_logger = "0.11.11"
+ferrozap-core = { version = "0.1.0", path = "../crates/core" }
+ferrozap-demo = { version = "0.1.0", path = "../crates/demo" }
+ferrozap-desktop = { version = "0.1.0", path = "../crates/desktop" }
+# "Exportar conversa" (a mesma lógica da CLI).
+ferrozap-export = { version = "0.1.0", path = "../crates/export" }
+ferrozap-media = { version = "0.1.0", path = "../crates/media" }
+ferrozap-store = { version = "0.1.0", path = "../crates/store" }
+ferrozap-wa = { version = "0.1.0", path = "../crates/wa" }
+# Fundos de conversa e ícone do programa importados (`imports.rs`, `app_icon.rs`); a mesma
+# versão do resto do workspace, com ICO para o ícone personalizado.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "ico"] }
+log = "0.4.35"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+# Nome dos fundos importados pelo conteúdo.
+sha2 = "0.10.9"
+# `tray-icon`: ícone na bandeja; `protocol-asset`: `http://asset.localhost/` para fotos,
+# mídias e avatares em disco (escopo definido em tempo de execução, ver `assets.rs`).
+tauri = { version = "2.12.5", features = ["tray-icon", "protocol-asset"] }
+# Seletor de arquivos nativo (anexos), chamado pela interface.
+tauri-plugin-dialog = "2.8.4"
+# Precisa ser o primeiro plugin registrado: a segunda execução entrega os argumentos para esta.
+tauri-plugin-single-instance = "2.5.5"
+# Prazo das respostas do backend (`commands::ask`); o runtime já é o tokio do Tauri.
+tokio = { version = "1.54.1", features = ["time"] }
+
+# Vidro da janela (Mica/Acrylic), DWM (cantos, borda escura) e toasts com clique.
+# A mesma versão do `windows` que o Tauri e o `ferrozap-desktop` já usam.
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = { version = "0.6.2", features = ["std"] }
+# A mesma do Tauri/wry: avisar o WebView2 quando a janela sai de vista (`window.rs`).
+webview2-com = "0.39.1"
+window-vibrancy = "0.8.1"
+# A lista de arquivos do "Compartilhar" (`IIterable`); a mesma versão que o `windows` usa.
+windows-collections = "0.3.2"
+windows = { version = "0.62.2", features = [
+    # "Compartilhar" de mídia pela janela do Windows (`share.rs`).
+    "ApplicationModel_DataTransfer",
+    "Foundation_Collections",
+    "Storage",
+    "Storage_Streams",
+    "Data_Xml_Dom",
+    "Foundation",
+    "UI_Notifications",
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    # Ícone escolhido na barra de tarefas e no Explorer (`shell_icon.rs`): propriedades da
+    # janela (AUMID + RelaunchIconResource) e o ícone gravado no `.exe`.
+    "Win32_Storage_EnhancedStorage",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }

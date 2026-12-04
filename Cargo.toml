@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/store", "crates/wa", "crates/ui", "crates/app", "crates/desktop", "crates/tui", "crates/media", "crates/cli", "crates/demo", "crates/export", "src-tauri"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# Protocolo com os campos da figurinha com som (`audioStickerMessage` = 134 e o áudio
+# dentro da figurinha = 26), que o waproto 0.7.0 descarta. Ver vendor/waproto/build.rs.
+[patch.crates-io]
+waproto = { path = "vendor/waproto" }
+# Classificação de envio que abre o envelope da figurinha com som (vendor/wacore/src/send/classify.rs).
+wacore = { path = "vendor/wacore" }

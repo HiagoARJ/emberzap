@@ -1,0 +1,17 @@
+[package]
+name = "ferrozap-wa"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.104"
+ferrozap-core = { version = "0.1.0", path = "../core" }
+# Duração e forma de onda da mensagem de voz enviada (`probe`).
+ferrozap-media = { version = "0.1.0", path = "../media" }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+log = "0.4.35"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+# Sem as features padrão porque `simd` exige toolchain nightly (portable_simd).
+# `voip-mlow`: ligações de voz com o codec MLOW em Rust puro (o `voip-libopus` exigiria a
+# libopus em C); o transporte usa webrtc-rs + rustls/ring, que compilam só com o MSVC.
+whatsapp-rust = { version = "0.7.0", default-features = false, features = ["sqlite-storage", "tokio-transport", "tokio-runtime", "ureq-client", "tokio-native", "voip-mlow"] }

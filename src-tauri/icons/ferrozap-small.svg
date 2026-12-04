@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- ferrozap, variante para 16–32 px: placa quase sem margem, balão e raio maiores, sem sombra. -->
+  <defs>
+    <linearGradient id="fzs-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#25404a"/>
+      <stop offset="1" stop-color="#0b161b"/>
+    </linearGradient>
+    <linearGradient id="fzs-bubble" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#3ddbb5"/>
+      <stop offset="1" stop-color="#00a884"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="992" height="992" rx="232" fill="url(#fzs-tile)"/>
+  <path d="M340 190H684A190 190 0 0 1 874 380V600C874 690 884 790 936 880C836 874 760 836 712 772H340A190 190 0 0 1 150 582V380A190 190 0 0 1 340 190Z" fill="url(#fzs-bubble)"/>
+  <path d="M577 256L366 513H494L442 706L658 423H525Z" fill="#ffd24d" stroke="#ffd24d" stroke-width="44" stroke-linejoin="round"/>
+</svg>

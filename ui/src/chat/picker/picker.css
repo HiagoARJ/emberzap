@@ -1,0 +1,580 @@
+/* Painel de expressões (Emoji | GIF | Figurinhas). Tokens de styles.css; nada aqui muda
+   fora de `.fz-xp`. Nenhuma célula tem transição/animação: o custo de abrir e rolar é só
+   o das poucas linhas visíveis. */
+
+.fz-xp {
+  --xp-hover: color-mix(in srgb, var(--text) 8%, transparent);
+  --xp-press: color-mix(in srgb, var(--text) 13%, transparent);
+  --xp-field: color-mix(in srgb, var(--text) 7%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 16px));
+  height: min(560px, calc(100vh - 110px));
+  min-height: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--popover);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+    0 12px 32px -8px rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font-size: 14px;
+  contain: layout paint style;
+  isolation: isolate;
+}
+
+:root[data-theme="light"] .fz-xp {
+  --xp-field: #f0f2f5;
+  box-shadow:
+    0 0 0 1px rgb(11 20 26 / 0.08),
+    0 12px 32px -10px rgb(11 20 26 / 0.25);
+}
+
+/* Acima da conversa, abaixo dos diálogos (z 60), menus (80) e dicas (90) da casca. */
+.fz-xp.is-fixed {
+  position: fixed;
+  z-index: 55;
+}
+
+/* Fechado: continua montado (estado, rolagem, imagens), mas não desenha nem recebe eventos. */
+.fz-xp[data-hidden] {
+  visibility: hidden;
+  content-visibility: hidden;
+  pointer-events: none;
+}
+
+.fz-xp-panes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.fz-xp-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  content-visibility: hidden;
+}
+
+.fz-xp-pane[data-active] {
+  visibility: visible;
+  content-visibility: visible;
+}
+
+.fz-xp-emoji,
+.fz-xp-sticker,
+.fz-xp-gif {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+/* Abas-ícone do topo com sublinhado verde na ativa. */
+.fz-xp-tabs {
+  display: flex;
+  flex: none;
+  height: 46px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-xp-tabs.is-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fz-xp-tab {
+  position: relative;
+  display: grid;
+  flex: 1 0 40px;
+  place-items: center;
+  min-width: 40px;
+  max-width: 60px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.fz-xp-tabs:not(.is-scroll) .fz-xp-tab {
+  max-width: none;
+}
+
+.fz-xp-tab:hover {
+  color: var(--text);
+}
+
+.fz-xp-tab.is-active {
+  color: var(--text);
+}
+
+.fz-xp-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.fz-xp-tab:focus-visible {
+  outline-offset: -4px;
+}
+
+.fz-xp-tray {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* Busca em pílula; borda verde com foco. */
+.fz-xp-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  margin: 10px 12px 6px;
+  padding: 0 6px 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--xp-field);
+  color: var(--text-muted);
+}
+
+.fz-xp-search:focus-within {
+  border-color: var(--accent);
+  background: transparent;
+}
+
+.fz-xp-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.fz-xp-search input::placeholder {
+  color: var(--placeholder);
+}
+
+.fz-xp-search input:focus-visible {
+  outline: none;
+}
+
+.fz-xp-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.fz-xp-clear:hover {
+  background: var(--xp-hover);
+  color: var(--text);
+}
+
+.fz-xp-hint {
+  flex: none;
+  margin: 0 16px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* Área rolável de cada aba. */
+.fz-xp-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+  scrollbar-gutter: stable;
+}
+
+.fz-xp-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.fz-xp-row,
+.fz-xp-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  contain: layout style;
+}
+
+.fz-xp-row {
+  display: grid;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+}
+
+.fz-xp-head {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 4px 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Emojis da fileira desenhados das folhas de sprites, por cima dos botões (que ficam sem texto). */
+.fz-xp-glyphs {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* Célula de emoji: <button> simples, só fundo no hover. */
+.fz-xp-e {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--font-emoji);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fz-xp-e:hover,
+.fz-xp-st:hover,
+.fz-xp-e:focus-visible,
+.fz-xp-st:focus-visible {
+  background: var(--xp-hover);
+}
+
+.fz-xp-e:active,
+.fz-xp-st:active {
+  background: var(--xp-press);
+}
+
+.fz-xp-e:focus-visible,
+.fz-xp-st:focus-visible,
+.fz-xp-gifcard:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Figurinha: quadrado sem fundo; arte em contain. */
+.fz-xp-st {
+  position: relative;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Selo da figurinha com som (clicar ouve sem enviar). */
+.fz-xp-sound {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 1;
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.65);
+  color: #fff;
+}
+
+.fz-xp-sound:hover {
+  background: rgb(11 20 26 / 0.85);
+}
+
+.fz-xp-sound[data-on] {
+  background: var(--accent);
+}
+
+.fz-xp-st > .fz-xp-fill,
+.fz-xp-st > .fz-xp-ph {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+
+.fz-xp-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.fz-xp-cover {
+  object-fit: cover;
+}
+
+.fz-xp-ph {
+  position: absolute;
+  border-radius: 12px;
+  background: var(--xp-field);
+}
+
+.fz-xp-create {
+  display: grid;
+  place-items: center;
+}
+
+.fz-xp-create-box {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent);
+  border-radius: 16px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.fz-xp-create:hover .fz-xp-create-box {
+  border-color: var(--accent);
+}
+
+/* Mosaico de GIFs. */
+.fz-xp-gifcard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--xp-field);
+  cursor: pointer;
+  contain: strict;
+}
+
+.fz-xp-gifcard:hover {
+  filter: brightness(1.06);
+}
+
+.fz-xp-empty,
+.fz-xp-note {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.fz-xp-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fz-xp-link:hover {
+  text-decoration: underline;
+}
+
+/* Seletor segmentado da base. */
+.fz-xp-seg {
+  display: flex;
+  flex: none;
+  align-self: center;
+  gap: 2px;
+  margin: 6px 0 10px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--xp-field);
+}
+
+.fz-xp-seg-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.fz-xp-seg-btn:hover {
+  color: var(--text);
+}
+
+.fz-xp-seg-btn.is-active {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .fz-xp-seg-btn.is-active {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(11 20 26 / 0.16);
+}
+
+/* Seletor de tom de pele. */
+.fz-xp-tones {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--popover);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
+    0 8px 24px -6px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, calc(-100% - 6px));
+}
+
+.fz-xp-tones .fz-xp-e {
+  width: 44px;
+}
+
+/* Dica compartilhada (uma só para o painel). */
+.fz-xp-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  max-width: 260px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--popover);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
+    0 4px 14px -4px rgb(0 0 0 / 0.4);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.fz-xp-tip[data-show] {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Diálogos. */
+.fz-xp-packs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fz-xp-pack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fz-xp-pack:hover {
+  background: var(--surface-hover);
+}
+
+.fz-xp-pack img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.fz-xp-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 240px;
+  border-radius: 12px;
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--text) 7%, transparent) 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+}
+
+.fz-xp-preview img {
+  max-width: 220px;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.fz-xp-preview-busy {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--popover);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* "Nova figurinha": som opcional (dialogs.tsx). */
+.fz-xp-soundbar {
+  display: flex;
+  min-height: 36px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fz-xp-preview-sound {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.65);
+  color: #fff;
+}

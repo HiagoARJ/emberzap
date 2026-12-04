@@ -1,0 +1,27 @@
+# Compilação
+/target
+/target-*
+/dist
+
+# Interface
+/ui/node_modules
+/ui/dist
+/ui/.vitest
+
+# Dados locais (bancos, sessão, logs): nunca vão para o repositório
+*.db
+*.db-shm
+*.db-wal
+*.db.reset
+/data
+*.log
+
+# Notas e cópias locais, fora do repositório público
+/docs/analise-whatsapp-desktop.md
+/docs/icones.md
+/src-tauri/icons-ferrozap-original/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

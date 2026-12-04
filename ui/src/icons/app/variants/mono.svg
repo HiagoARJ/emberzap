@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- ferrozap · variante "mono" (Mono).
+       Gerado por build-app-icons.mjs a partir da tabela VARIANTS; edite a paleta lá. -->
+  <defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#000000"/></linearGradient><linearGradient id="b" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient><linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#000000"/></linearGradient></defs>
+  <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#t)"/>
+  <path d="M384 264H640A168 168 0 0 1 808 432V572C808 652 818 728 858 800C772 794 706 758 662 704H384A168 168 0 0 1 216 536V432A168 168 0 0 1 384 264Z" fill="url(#b)"/>
+  <path d="M566 318L404 516H502L462 664L628 446H526Z" fill="url(#z)" stroke="url(#z)" stroke-width="30" stroke-linejoin="round"/>
+</svg>

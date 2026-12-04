@@ -1,0 +1,3142 @@
+/* Painel da conversa. Cores só por tokens de `styles.css`, mais os poucos que o WhatsApp usa
+   aqui e o tema compartilhado não tem (cor dos nomes em grupo, hora dentro da bolha, fundo da
+   citação). Nada de `backdrop-filter` em item da lista: cada bolha viraria uma camada de
+   composição e a rolagem travaria. */
+
+:root,
+:root[data-theme="dark"] {
+  --sender-0: #53bdeb;
+  --sender-1: #fc9775;
+  --sender-2: #a5b337;
+  --sender-3: #ffd279;
+  --sender-4: #ff72a1;
+  --sender-5: #35cd96;
+  --sender-6: #e542a3;
+  --sender-7: #a281f0;
+  --sender-8: #7f66ff;
+  --sender-9: #02a698;
+  /* Tons do WhatsApp Desktop/Web atual (2025–2026), só da conversa. Superfícies, texto e verde
+     seguem os tokens da casca. */
+  --chat-in: #242626;
+  --chat-out: #144d37;
+  --chat-pill: #242626;
+  --chat-header: var(--panel);
+  --chat-day-text: rgb(255 255 255 / 0.68);
+  --system-pill: #242626;
+  --system-text: rgb(255 255 255 / 0.68);
+  --e2e-pill: #2b2a20;
+  --e2e-text: #e9d18a;
+  --meta: rgb(255 255 255 / 0.6);
+  --quote-bg: rgb(0 0 0 / 0.2);
+  --quote-out-bg: rgb(0 0 0 / 0.2);
+  --chip-bg: var(--chat-pill);
+  --bubble-shadow: 0 1px 0.5px rgb(0 0 0 / 0.16);
+  --pill-shadow: 0 1px 2px rgb(0 0 0 / 0.22);
+  --doodle: rgb(255 255 255 / 0.035);
+  --veil-rgb: 0 0 0;
+  --highlight: rgb(255 255 255 / 0.14);
+  --map-land: #24343d;
+  --map-road: #3b4f5a;
+  --map-main: #55707e;
+  --map-water: #1d3d55;
+  --map-park: #26483a;
+  --overlay: rgb(11 20 26 / 0.92);
+  --wave: rgb(233 237 239 / 0.35);
+  --wave-done: #53bdeb;
+}
+
+:root[data-theme="light"] {
+  --sender-0: #027eb5;
+  --sender-1: #c4532d;
+  --sender-2: #6b7b08;
+  --sender-3: #a6791c;
+  --sender-4: #c3235f;
+  --sender-5: #1f8a5e;
+  --sender-6: #b01e7c;
+  --sender-7: #6e4bc4;
+  --sender-8: #503ccf;
+  --sender-9: #007d72;
+  --chat-in: #ffffff;
+  --chat-out: #d9fdd3;
+  --chat-pill: #ffffff;
+  --chat-header: var(--panel);
+  --chat-day-text: #54656f;
+  --system-pill: #ffffff;
+  --system-text: #54656f;
+  --e2e-pill: #fff5c4;
+  --e2e-text: #54656f;
+  --meta: rgb(0 0 0 / 0.45);
+  --quote-bg: rgb(0 0 0 / 0.045);
+  --quote-out-bg: rgb(0 0 0 / 0.05);
+  --chip-bg: var(--chat-pill);
+  --bubble-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+  --pill-shadow: 0 1px 2px rgb(11 20 26 / 0.1);
+  --doodle: rgb(84 101 111 / 0.06);
+  --veil-rgb: 255 255 255;
+  --highlight: rgb(29 170 97 / 0.18);
+  --map-land: #e8eef0;
+  --map-road: #ffffff;
+  --map-main: #f6d58b;
+  --map-water: #aad3df;
+  --map-park: #c8e6c0;
+  --overlay: rgb(240 242 245 / 0.94);
+  --wave: rgb(11 20 26 / 0.25);
+  --wave-done: #00a884;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Peças genéricas
+   --------------------------------------------------------------------------------------------- */
+
+/* Foco visível dentro do painel; o campo de texto já mostra o cursor. */
+.fz-chat :focus-visible:not(textarea):not(input),
+.fz-chat-popover :focus-visible:not(input),
+.fz-viewer :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Fundo e sombra vêm de `.fz-popover` (styles.css, da casca); aqui só a geometria. */
+.fz-chat-popover {
+  position: fixed;
+  z-index: 70;
+  min-width: 180px;
+  border-radius: 12px;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.fz-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px 0 18px;
+  height: 40px;
+  font-size: 14.5px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fz-menu-item svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.fz-menu-item:hover,
+.fz-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  outline: none;
+}
+
+.fz-menu-item.is-danger,
+.fz-menu-item.is-danger svg {
+  color: var(--danger);
+}
+.fz-emoji-glyph {
+  font-family: var(--font-emoji);
+  font-style: normal;
+  line-height: 1;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Estrutura
+   --------------------------------------------------------------------------------------------- */
+
+.fz-chat {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  background: var(--chat-bg);
+  color: var(--text);
+}
+
+/* Fundo da área de mensagens (`ChatBackdrop.tsx`). Cor do tema por baixo; por cima a camada
+   do fundo escolhido, o véu (`--veil-rgb`: preto no escuro, branco no claro) e os desenhos. */
+.fz-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--chat-bg);
+  contain: strict;
+}
+
+.fz-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--chat-bg);
+}
+
+.fz-backdrop-layer.is-entering {
+  animation: fz-backdrop-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fz-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fz-backdrop-fill,
+.fz-backdrop-veil {
+  position: absolute;
+  inset: 0;
+}
+
+.fz-backdrop-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  transition:
+    filter 0.25s ease,
+    transform 0.25s ease;
+}
+
+.fz-backdrop-veil {
+  background: rgb(var(--veil-rgb));
+  transition: opacity 0.25s ease;
+}
+
+.fz-doodles {
+  position: absolute;
+  inset: 0;
+  background: var(--doodle);
+  transition: opacity 0.25s ease;
+  -webkit-mask: var(--doodle-mask) repeat 0 0 / 300px 300px;
+  mask: var(--doodle-mask) repeat 0 0 / 300px 300px;
+  --doodle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 34a12 12 0 0 1 12-12h30a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12H44l-12 10v-10a8 8 0 0 1-8-8z'/%3E%3Cpath d='M138 46c-7-10-22-3-17 7l17 17 17-17c5-10-10-17-17-7z'/%3E%3Cpath d='m236 22 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z'/%3E%3Ccircle cx='56' cy='136' r='13'/%3E%3Cpath d='M51 133h.01M61 133h.01M50 141q6 5 12 0'/%3E%3Cpath d='M160 118v30a7 7 0 1 1-5-6.7V118l22-6v26a7 7 0 1 1-5-6.7V120z'/%3E%3Cpath d='M224 140q10-14 20 0t20 0'/%3E%3Crect x='22' y='222' width='44' height='32' rx='7'/%3E%3Ccircle cx='44' cy='238' r='9'/%3E%3Cpath d='M34 222l4-7h12l4 7'/%3E%3Cpath d='m128 206-12 22h12l-6 22 20-28h-13l7-16z'/%3E%3Crect x='214' y='212' width='28' height='48' rx='6'/%3E%3Cpath d='M224 252h8'/%3E%3Cpath d='M98 84l14 8M100 98l16-2'/%3E%3Ccircle cx='272' cy='88' r='6'/%3E%3Cpath d='M176 268c8-4 14 4 22 0s14-4 22 0'/%3E%3C/svg%3E");
+}
+
+/* Prévia e miniaturas: o mesmo desenho, em escala menor. */
+.fz-backdrop-mini .fz-doodles,
+.fz-doodles-mini {
+  -webkit-mask-size: 170px 170px;
+  mask-size: 170px 170px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fz-backdrop-layer.is-entering {
+    animation: none;
+  }
+}
+
+:root[data-theme="light"] .fz-chat {
+  background: var(--chat-bg);
+}
+
+.fz-header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  height: 60px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  background: var(--chat-header);
+  box-shadow: 0 1px 0 var(--divider);
+}
+
+.fz-header-id {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.fz-header-title {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fz-header-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fz-header-sub.is-active {
+  color: var(--accent);
+}
+
+.fz-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding-right: 12px;
+}
+
+/* Vídeo + voz numa pílula de contorno, como o WhatsApp; aqui só avisam ("use o celular"). */
+.fz-call-pill {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  margin-right: 4px;
+  border: 1px solid var(--divider);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.fz-call-btn {
+  display: flex;
+  width: 44px;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    opacity 0.12s;
+}
+
+.fz-call-btn + .fz-call-btn {
+  border-left: 1px solid var(--divider);
+}
+
+.fz-call-btn:hover {
+  background: var(--surface-hover);
+  opacity: 0.85;
+}
+
+.fz-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  flex: none;
+  padding: 0 8px 0 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-search input {
+  min-width: 0;
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14.5px;
+  outline: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Linha do tempo
+   --------------------------------------------------------------------------------------------- */
+
+.fz-timeline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent;
+}
+
+/* Conversa curta fica encostada no compositor, como no WhatsApp. */
+.fz-timeline-inner {
+  margin-top: auto;
+  flex: none;
+}
+
+.fz-vrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.fz-row {
+  display: flex;
+  align-items: flex-start;
+  padding: 2px clamp(10px, 2.5%, 28px) 0;
+}
+
+.fz-row.is-first {
+  padding-top: 10px;
+}
+
+.fz-row.is-out {
+  justify-content: flex-end;
+}
+
+.fz-row.has-reactions {
+  padding-bottom: 14px;
+}
+
+.fz-row-avatar {
+  flex: none;
+  width: 28px;
+  margin-right: 8px;
+  margin-left: -6px;
+}
+
+.fz-bubble-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  max-width: 65%;
+  flex-direction: column;
+}
+
+.is-out > .fz-bubble-wrap {
+  align-items: flex-end;
+}
+
+.is-in > .fz-bubble-wrap {
+  align-items: flex-start;
+}
+
+@media (max-width: 720px) {
+  .fz-bubble-wrap {
+    max-width: 85%;
+  }
+}
+
+.fz-bubble {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 7.5px;
+  padding: 6px 7px 8px 9px;
+  box-shadow: var(--bubble-shadow);
+  font-size: 14.2px;
+  line-height: 19px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  transition: background-color 0.3s;
+}
+
+.is-in .fz-bubble {
+  background: var(--chat-in);
+}
+
+.is-out .fz-bubble {
+  background: var(--chat-out);
+}
+
+.is-in .fz-bubble.has-tail {
+  border-top-left-radius: 0;
+}
+
+.is-out .fz-bubble.has-tail {
+  border-top-right-radius: 0;
+}
+
+/* O desenho do rabicho começa em y=1 no viewBox: sobe 1 px para alinhar ao topo da bolha, e entra
+   1 px na bolha para não abrir fresta com escala de tela fracionária (125%, 150%). */
+.fz-tail {
+  position: absolute;
+  top: -1px;
+  display: block;
+}
+
+.is-in .fz-tail {
+  left: -7px;
+  fill: var(--chat-in);
+}
+
+.is-out .fz-tail {
+  right: -7px;
+  fill: var(--chat-out);
+}
+
+/* A bolha de mídia tem a largura da mídia: a legenda quebra dentro dela, e nome do remetente e
+   citação não alargam a bolha (`contain: inline-size` tira a largura deles da conta). */
+.fz-bubble.is-media {
+  width: min-content;
+  padding: 3px;
+}
+
+.fz-bubble.is-media .fz-sender,
+.fz-bubble.is-media .fz-quote {
+  contain: inline-size;
+  min-width: 0;
+}
+
+.fz-bubble.is-media .fz-sender,
+.fz-bubble.is-media .fz-quote {
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.fz-bubble.is-media .fz-sender {
+  padding-top: 3px;
+}
+
+.fz-bubble.is-bare {
+  padding: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.fz-bubble.is-highlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--highlight);
+  pointer-events: none;
+  animation: fz-flash 1.8s ease-out forwards;
+}
+
+@keyframes fz-flash {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fz-enter {
+  animation: fz-enter 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes fz-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fz-enter,
+  .fz-bubble.is-highlight::after {
+    animation-duration: 0.01s;
+  }
+}
+
+.fz-content {
+  min-width: 0;
+}
+
+.fz-sender {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Nome clicável (abre a conversa particular): parece texto, sublinha ao passar o mouse. */
+button.fz-sender {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.fz-sender:hover {
+  text-decoration: underline;
+}
+
+.wa-text {
+  display: block;
+  white-space: pre-wrap;
+  user-select: text;
+  cursor: text;
+}
+
+.wa-text strong {
+  font-weight: 600;
+}
+
+.wa-para {
+  display: block;
+}
+
+.wa-mono {
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  font-size: 0.93em;
+  background: var(--quote-bg);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.wa-pre {
+  display: block;
+  margin: 2px 0 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--quote-bg);
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: pre-wrap;
+}
+
+.wa-quote {
+  display: block;
+  margin: 2px 0;
+  padding-left: 10px;
+  border-left: 3px solid color-mix(in srgb, var(--text-muted) 70%, transparent);
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+
+.wa-list {
+  display: block;
+  margin: 1px 0;
+}
+
+.wa-li {
+  display: flex;
+  gap: 6px;
+}
+
+.wa-li-mark {
+  flex: none;
+  min-width: 14px;
+  color: var(--text-muted);
+}
+
+.wa-link {
+  color: var(--link);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Menção (@Nome): verde e negrito, como no WhatsApp. */
+.wa-mention {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.wa-mention-link {
+  cursor: pointer;
+}
+
+.wa-mention-link:hover {
+  text-decoration: underline;
+}
+
+.wa-link:hover {
+  text-decoration: underline;
+}
+
+.fz-caption {
+  padding: 5px 5px 2px 6px;
+}
+
+/* Cartão do link (LinkCard.tsx). */
+.fz-link {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--quote-bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.is-out .fz-link {
+  background: var(--quote-out-bg);
+}
+
+.fz-link:hover {
+  filter: brightness(1.06);
+}
+
+.fz-link.is-large {
+  width: 330px;
+  max-width: 100%;
+  flex-direction: column;
+}
+
+.fz-link.is-small {
+  min-width: 240px;
+  max-width: 420px;
+  margin-bottom: 4px;
+}
+
+.fz-link-image {
+  display: flex;
+  width: 100%;
+  max-height: 480px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.08);
+  color: var(--text-muted);
+}
+
+.fz-link-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+  object-fit: cover;
+}
+
+/* Miniatura embutida esticada enquanto a imagem grande não chega. */
+.fz-link-image.is-thumb img {
+  aspect-ratio: 1;
+  filter: blur(2px);
+}
+
+.fz-link-thumb {
+  display: block;
+  width: 84px;
+  flex: none;
+  align-self: stretch;
+  min-height: 84px;
+  overflow: hidden;
+}
+
+.fz-link-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fz-link-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 9px;
+}
+
+.fz-link-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+}
+
+.fz-link-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.fz-link-domain {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fz-meta-spacer {
+  display: inline-block;
+  height: 1px;
+  vertical-align: middle;
+}
+
+.fz-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--meta);
+}
+
+.fz-meta-float {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+}
+
+.fz-bubble.is-media > .fz-meta-float {
+  right: 8px;
+  bottom: 5px;
+}
+
+.fz-meta-edited {
+  margin-right: 2px;
+}
+
+.fz-tick {
+  flex: none;
+  margin-left: 1px;
+  color: var(--meta);
+}
+
+.fz-tick.is-read {
+  color: var(--read-tick);
+}
+
+.fz-tick.is-failed {
+  color: var(--danger);
+}
+
+.fz-media-meta .fz-meta,
+.fz-media-meta .fz-tick:not(.is-read):not(.is-failed) {
+  color: rgb(255 255 255 / 0.92);
+}
+
+.fz-meta-pill {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 7.5px;
+  background: var(--chip-bg);
+  box-shadow: var(--bubble-shadow);
+}
+
+.fz-meta-inline {
+  position: absolute;
+  right: 8px;
+  top: 34px;
+}
+
+.fz-bubble-menu {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 2;
+  display: flex;
+  width: 26px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 6px 0 14px;
+  color: var(--meta);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.is-in .fz-bubble-menu {
+  background: radial-gradient(at top right, var(--chat-in) 60%, transparent 80%);
+}
+
+.is-out .fz-bubble-menu {
+  background: radial-gradient(at top right, var(--chat-out) 60%, transparent 80%);
+}
+
+.fz-bubble.is-media .fz-bubble-menu,
+.fz-bubble.is-bare .fz-bubble-menu {
+  color: #fff;
+  background: radial-gradient(at top right, rgb(11 20 26 / 0.55) 30%, transparent 75%);
+}
+
+.fz-bubble:hover .fz-bubble-menu,
+.fz-bubble-menu:focus-visible {
+  opacity: 1;
+}
+
+.fz-react-hover {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.is-in .fz-react-hover {
+  right: -40px;
+}
+
+.is-out .fz-react-hover {
+  left: -40px;
+}
+
+.fz-row:hover .fz-react-hover,
+.fz-react-hover:focus-visible {
+  opacity: 1;
+}
+
+.fz-quote {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 180px;
+  align-items: stretch;
+  margin: 0 0 5px;
+  border-radius: 7.5px;
+  background: var(--quote-bg);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.is-out .fz-quote {
+  background: var(--quote-out-bg);
+}
+
+.fz-quote:hover {
+  filter: brightness(1.06);
+}
+
+.fz-quote-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 5px 10px 7px 12px;
+}
+
+.fz-quote-thumb {
+  width: 58px;
+  min-height: 58px;
+  flex: none;
+  object-fit: cover;
+}
+
+/* Linha de resumo com o tipo em ícone ("[câmera] Foto"). */
+.fz-preview-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.fz-preview-icon {
+  flex: none;
+  opacity: 0.9;
+}
+
+.fz-preview-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fz-preview-line.is-revoked {
+  font-style: italic;
+}
+
+.fz-info-preview .fz-preview-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: pre-wrap;
+}
+
+.fz-quote::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--q);
+}
+
+.fz-quote-name {
+  color: var(--q);
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fz-quote-text {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--text) 68%, transparent);
+  font-size: 13.2px;
+  line-height: 19px;
+}
+
+/* Texto da citação: até 3 linhas; com ícone de tipo, uma linha só. */
+.fz-quote-text .fz-preview-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: pre-wrap;
+}
+
+.fz-quote-text:has(.fz-preview-icon) .fz-preview-text {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Invólucro da dica (`Tooltip`) em volta da pílula: é ele que é item do flex da bolha. */
+.fz-reactions-anchor {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  margin-top: -8px;
+  margin-inline: 8px;
+  /* Do lado do texto, nunca em cima da hora. */
+  align-self: flex-start;
+}
+
+.fz-reactions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  background: var(--chat-pill);
+  border: 2px solid var(--chat-bg);
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: var(--pill-shadow);
+}
+
+.fz-reactions:hover {
+  filter: brightness(1.08);
+}
+
+.fz-reactions-count {
+  margin-left: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.fz-reaction-list {
+  width: 300px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.fz-reaction-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.fz-reaction-row:not(:disabled) {
+  cursor: pointer;
+}
+
+.fz-reaction-row:not(:disabled):hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.fz-failed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.fz-failed button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.fz-failed button:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.fz-big-emoji {
+  display: inline-block;
+  padding: 2px 2px 14px;
+}
+
+.fz-big-emoji.is-1 {
+  font-size: 48px;
+}
+
+.fz-big-emoji.is-2 {
+  font-size: 40px;
+}
+
+.fz-big-emoji.is-3 {
+  font-size: 32px;
+}
+
+.fz-revoked,
+.fz-unsupported {
+  display: inline;
+  font-style: italic;
+  color: color-mix(in srgb, var(--text) 62%, transparent);
+  user-select: text;
+}
+
+.fz-revoked svg {
+  display: inline;
+  margin: -2px 5px 0 0;
+  vertical-align: middle;
+}
+
+.fz-day,
+.fz-system {
+  display: flex;
+  justify-content: center;
+  padding: 10px 16px 6px;
+}
+
+.fz-day span,
+.fz-day-chip {
+  padding: 4px 12px 5px;
+  border-radius: 8px;
+  background: var(--chat-pill);
+  color: var(--chat-day-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 20px;
+  box-shadow: var(--pill-shadow);
+}
+
+.fz-system span,
+.fz-system-pill {
+  max-width: min(85%, 560px);
+  padding: 5px 12px 6px;
+  border-radius: 8px;
+  background: var(--system-pill);
+  color: var(--system-text);
+  font-size: 12.5px;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: var(--pill-shadow);
+  user-select: text;
+}
+
+.fz-system span.is-e2e {
+  background: var(--e2e-pill);
+  color: var(--e2e-text);
+}
+
+.fz-system-lock {
+  display: inline;
+  margin: -2px 5px 0 0;
+  vertical-align: middle;
+}
+
+.fz-float-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: var(--chat-pill);
+  color: var(--text-muted);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+
+.fz-to-end {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--chat-pill);
+  color: var(--text-muted);
+  box-shadow: 0 1px 1px rgb(11 20 26 / 0.06), 0 2px 5px rgb(11 20 26 / 0.3);
+  cursor: pointer;
+}
+
+.fz-to-end:hover {
+  color: var(--text);
+}
+
+.fz-to-end-badge {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--unread-badge);
+  color: var(--on-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Mídia
+   --------------------------------------------------------------------------------------------- */
+
+.fz-media {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+}
+
+.fz-media-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fz-media-thumb {
+  filter: blur(3px);
+  transform: scale(1.04);
+}
+
+/* Sem miniatura (ou miniatura inválida): fundo cinza neutro com o ícone do tipo. */
+.fz-media-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--text-muted) 22%, var(--panel));
+  color: color-mix(in srgb, var(--text-muted) 90%, transparent);
+}
+
+/* O ícone sobe para não ficar atrás da pílula de download, que fica no centro. */
+.fz-media-empty > svg {
+  margin-bottom: 92px;
+}
+
+.fz-media-hit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.fz-media-hit:has(img) {
+  position: static;
+}
+
+.fz-media-center {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fz-media-center > * {
+  pointer-events: auto;
+}
+
+.fz-media-badge {
+  position: absolute;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.fz-media-meta {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 18px 7px 4px;
+  background: linear-gradient(to top, rgb(11 20 26 / 0.5), transparent);
+  pointer-events: none;
+}
+
+.fz-dl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px 0 12px;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.fz-dl-pill:hover {
+  background: rgb(11 20 26 / 0.72);
+}
+
+.fz-dl-pill.is-round {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+}
+
+.fz-dl-pill.is-loading {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+  cursor: default;
+}
+
+/* Anel de progresso indeterminado (download em andamento). */
+.fz-ring {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+}
+
+/* Figurinha: sem bolha, ~190 px, cantos levemente arredondados (as transparentes continuam sem
+   fundo); a hora fica numa pílula embaixo, alinhada à borda direita. */
+.fz-sticker {
+  position: relative;
+  display: flex;
+  width: 190px;
+  height: 190px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Figurinha com som: ícone redondo no canto, como no WhatsApp. */
+.fz-sticker-sound {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.6);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.fz-sticker-sound:hover {
+  background: rgb(11 20 26 / 0.8);
+}
+
+/* Tocando: o fundo fica na cor de destaque, como o selo do WhatsApp com o som ligado. */
+.fz-sticker-sound[data-on] {
+  background: var(--accent);
+}
+
+.fz-sticker-img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 9px;
+  object-fit: contain;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.fz-sticker-img.is-thumb {
+  width: 100%;
+  height: 100%;
+  filter: blur(2px);
+}
+
+.fz-sticker-empty {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-muted) 16%, var(--chat-in));
+  color: color-mix(in srgb, var(--text-muted) 85%, transparent);
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.fz-sticker-empty:hover {
+  filter: brightness(1.08);
+}
+
+.fz-sticker-empty.is-failed {
+  color: var(--danger);
+}
+
+.fz-sticker-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fz-sticker-foot .fz-meta-pill {
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: rgb(11 20 26 / 0.55);
+  box-shadow: none;
+}
+
+.fz-sticker-foot .fz-meta,
+.fz-sticker-foot .fz-tick:not(.is-read):not(.is-failed) {
+  color: rgb(255 255 255 / 0.92);
+}
+
+/* Álbum: 2–3 itens lado a lado, 4+ em 2×2 (vão de 2 px, cantos externos arredondados). */
+.fz-album {
+  position: relative;
+  display: grid;
+  max-width: 100%;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.fz-album.is-3 > :nth-child(3) {
+  grid-column: span 2;
+}
+
+.fz-album-cell,
+.fz-album-sheet-item {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text-muted) 22%, var(--panel));
+  cursor: pointer;
+}
+
+.fz-album-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fz-album-img.is-thumb {
+  filter: blur(2px);
+  transform: scale(1.04);
+}
+
+.fz-album-empty {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.fz-album-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+.fz-album-dl {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+}
+
+.fz-album-more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(11 20 26 / 0.55);
+  color: #fff;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.fz-album-cell:hover .fz-album-img {
+  filter: brightness(1.06);
+}
+
+.fz-album-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+
+.fz-album-sheet {
+  display: grid;
+  max-height: min(62vh, 560px);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.fz-album-sheet-item {
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+
+.fz-album-sheet-item.is-selected .fz-album-img {
+  transform: scale(0.88);
+  border-radius: 6px;
+}
+
+.fz-album-sheet-item.is-selected {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.fz-album-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--on-accent);
+}
+
+.fz-album-check.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.fz-doc {
+  width: 330px;
+  max-width: 100%;
+}
+
+.fz-doc-box {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--quote-bg);
+  cursor: pointer;
+}
+
+.fz-doc-preview {
+  display: block;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+}
+
+.fz-doc-preview img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.fz-doc-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px;
+}
+
+.fz-doc-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: 14.2px;
+  line-height: 19px;
+  color: var(--text);
+}
+
+.fz-doc-meta {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 5px 3px;
+}
+
+.fz-doc-btn {
+  display: flex;
+  width: calc(100% + 6px);
+  height: 40px;
+  margin: 0 -3px -3px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
+  border-radius: 0 0 8px 8px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fz-doc-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-muted) 8%, transparent);
+}
+
+.fz-doc-btn:disabled {
+  cursor: default;
+  color: var(--meta);
+}
+
+.fz-doc-icon {
+  display: flex;
+  flex: none;
+  width: 34px;
+  height: 40px;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  border-radius: 4px 12px 4px 4px;
+  color: #fff;
+}
+
+.fz-doc-icon.is-big {
+  width: 84px;
+  height: 104px;
+  padding-bottom: 14px;
+  border-radius: 8px 28px 8px 8px;
+}
+
+.fz-doc-ext {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fz-doc-icon.is-big .fz-doc-ext {
+  font-size: 18px;
+}
+
+.fz-contact-actions button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--link);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.fz-contact-actions button:hover:not(:disabled) {
+  background: var(--quote-bg);
+}
+
+.fz-location {
+  width: 270px;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.fz-location-map {
+  display: block;
+  width: 100%;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.fz-map {
+  width: 100%;
+  height: 100%;
+}
+
+.fz-map-land {
+  fill: var(--map-land);
+}
+
+.fz-map-water {
+  fill: var(--map-water);
+}
+
+.fz-map-park {
+  fill: var(--map-park);
+}
+
+.fz-map-road {
+  stroke: var(--map-road);
+  stroke-width: 3;
+  fill: none;
+}
+
+.fz-map-road.is-main {
+  stroke: var(--map-main);
+  stroke-width: 6;
+}
+
+.fz-map-pin {
+  fill: #e5484d;
+  stroke: rgb(0 0 0 / 0.25);
+  stroke-width: 1;
+}
+
+.fz-map-shadow {
+  fill: rgb(0 0 0 / 0.3);
+}
+
+.fz-contact {
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  padding-top: 4px;
+}
+
+.fz-contact .fz-meta-inline {
+  top: auto;
+  bottom: 50px;
+}
+
+.fz-contact-actions {
+  display: flex;
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 25%, transparent);
+  padding-top: 3px;
+}
+
+.fz-contact-actions button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* Áudio e voz — desenho do WhatsApp Desktop atual: play sólido sem círculo, onda com a bolinha
+   verde, duração e hora embaixo da onda, foto com microfone (ou velocidade) à direita. */
+.fz-audio {
+  --voice-play: #e9edef;
+  --voice-bar: rgb(233 237 239 / 0.32);
+  --voice-bar-done: rgb(233 237 239 / 0.82);
+  display: flex;
+  width: 340px;
+  max-width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 2px;
+}
+
+:root[data-theme="light"] .fz-audio {
+  --voice-play: #54656f;
+  --voice-bar: rgb(11 20 26 / 0.22);
+  --voice-bar-done: rgb(11 20 26 / 0.58);
+}
+
+.fz-audio-play {
+  display: flex;
+  flex: none;
+  width: 30px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  margin-top: -14px;
+  color: var(--voice-play);
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.fz-audio-play:hover:not(:disabled) {
+  opacity: 0.82;
+}
+
+.fz-audio-main {
+  min-width: 0;
+  flex: 1;
+  padding-top: 6px;
+}
+
+.fz-audio-track {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 26px;
+  align-items: center;
+  margin-left: 6px;
+  margin-right: 4px;
+  cursor: pointer;
+  outline-offset: 4px;
+  touch-action: none;
+}
+
+/* 64 barras com largura mínima não cabiam ao lado da foto (passavam por trás dela): agora elas
+   encolhem até caber, e o que sobrar é cortado em vez de transbordar. */
+.fz-wave {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  align-items: center;
+  gap: 1.5px;
+  overflow: hidden;
+}
+
+.fz-wave-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2px;
+  background: var(--voice-bar);
+  transition: background-color 0.1s;
+}
+
+.fz-wave-bar.is-done {
+  background: var(--voice-bar-done);
+}
+
+.fz-audio-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--voice-bar);
+  overflow: hidden;
+}
+
+.fz-audio-line-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--voice-bar-done);
+}
+
+/* A bolinha começa no início, por cima das barras. */
+.fz-audio-knob {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: background-color 0.15s;
+}
+
+/* Como no WhatsApp: verde enquanto não foi ouvido, azul a partir do play. */
+.fz-audio-knob.is-heard {
+  background: var(--read-tick);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--read-tick) 30%, transparent);
+}
+
+.fz-audio-foot {
+  display: flex;
+  min-width: 0;
+  height: 15px;
+  align-items: center;
+  margin: 3px 0 0 6px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--meta);
+}
+
+.fz-audio-meta {
+  margin-left: auto;
+  padding-left: 8px;
+  flex: none;
+}
+
+.fz-audio-side {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.fz-audio-avatar {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+/* Microfone no canto inferior esquerdo da foto; o círculo tem a cor da bolha. */
+.fz-audio-mic {
+  position: absolute;
+  bottom: -2px;
+  left: -5px;
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--chat-in);
+  color: var(--accent);
+}
+
+.is-out .fz-audio-mic {
+  background: var(--chat-out);
+}
+
+.fz-audio-mic.is-heard {
+  color: var(--read-tick);
+}
+
+.fz-audio-tile {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #f0954a;
+  color: #fff;
+}
+
+.fz-audio-speed {
+  height: 24px;
+  min-width: 40px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fz-audio-speed:hover {
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+/* Visualizador: erro de download e quadro vazio. */
+.fz-viewer-img.is-thumb {
+  filter: blur(6px);
+  box-shadow: none;
+}
+
+.fz-viewer-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240px;
+  min-height: 180px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-muted) 22%, var(--panel));
+  color: var(--text-muted);
+}
+
+.fz-viewer-error {
+  display: flex;
+  max-width: min(520px, 90%);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--danger);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Compositor
+   --------------------------------------------------------------------------------------------- */
+
+/* Sem barra de fundo: a pílula do campo flutua sobre o papel de parede, e o microfone/enviar fica
+   fora dela, à direita — o desenho do WhatsApp atual. */
+.fz-composer {
+  position: relative;
+  z-index: 4;
+  flex: none;
+}
+
+.fz-composer-row {
+  display: flex;
+  min-height: 62px;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 16px 10px;
+}
+
+.fz-pill {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--chat-pill);
+  box-shadow: var(--pill-shadow);
+  transition: border-radius 0.16s;
+}
+
+.fz-pill.has-context {
+  border-radius: 20px;
+}
+
+.fz-pill-row {
+  display: flex;
+  min-height: 46px;
+  align-items: flex-end;
+  gap: 0;
+  padding: 3px 6px 3px 4px;
+}
+
+.fz-pill-row > button {
+  color: var(--text-muted);
+}
+
+.fz-pill-row > button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+/* O "+" gira para "×" com o menu de anexos aberto. */
+.fz-attach-btn svg {
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.fz-attach-btn.is-open svg {
+  transform: rotate(45deg);
+}
+
+.fz-input {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  margin-left: 2px;
+}
+
+.fz-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  resize: none;
+  padding: 10px 6px 10px 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+  outline: none;
+  user-select: text;
+  scrollbar-width: thin;
+}
+
+.fz-input textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Microfone e enviar: círculos de 44 px fora da pílula. */
+.fz-round-btn {
+  margin-bottom: 1px;
+  box-shadow: var(--pill-shadow);
+}
+
+.fz-round-btn.is-mic {
+  background: var(--chat-pill);
+  color: var(--text-muted);
+}
+
+.fz-round-btn.is-mic:hover {
+  background: color-mix(in srgb, var(--chat-pill) 88%, var(--text));
+  color: var(--text);
+}
+
+.fz-round-btn.is-send {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.fz-round-btn.is-send:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.fz-round-btn.is-send:disabled {
+  opacity: 0.6;
+}
+
+.fz-context-bar {
+  overflow: hidden;
+}
+
+/* "Respondendo a…" dentro da pílula, acima do campo. */
+.fz-context-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 6px 0;
+  padding: 6px 4px 7px 13px;
+  border-radius: 14px;
+  background: var(--quote-bg);
+  overflow: hidden;
+}
+
+.fz-context-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--q);
+}
+
+.fz-context-inner .fz-preview-text {
+  white-space: nowrap;
+}
+
+.fz-context-thumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: -2px 0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.fz-recording {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+}
+
+.fz-rec-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--danger);
+  animation: fz-rec-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes fz-rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.fz-rec-levels {
+  display: flex;
+  height: 26px;
+  min-width: 0;
+  flex: 0 1 260px;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.fz-rec-levels span {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-muted) 70%, transparent);
+}
+
+.fz-emoji-pop {
+  width: 360px;
+}
+
+.fz-attach-menu {
+  min-width: 200px;
+}
+
+/* Seletor de emoji */
+.fz-emoji {
+  display: flex;
+  height: 380px;
+  flex-direction: column;
+}
+
+.fz-emoji-tabs {
+  display: flex;
+  flex: none;
+  padding: 4px 6px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-emoji-tab {
+  display: flex;
+  flex: 1;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.fz-emoji-tab:hover {
+  opacity: 1;
+}
+
+.fz-emoji-tab.is-active {
+  border-bottom-color: var(--accent);
+  opacity: 1;
+}
+
+.fz-emoji-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 10px 4px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .fz-emoji-search,
+:root:not([data-theme]) .fz-emoji-search {
+  background: var(--chat-bg);
+}
+
+.fz-emoji-search input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.fz-emoji-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 6px 8px;
+  scrollbar-width: thin;
+}
+
+.fz-emoji-heading {
+  padding: 10px 6px 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.fz-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+}
+
+.fz-emoji-cell {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.fz-emoji-cell:hover,
+.fz-emoji-cell:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* Menu da mensagem */
+.fz-msg-menu {
+  min-width: 230px;
+}
+
+/* Faixa das mensagens fixadas (abaixo do cabeçalho). */
+.fz-pinned-bar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--chat-header);
+  font-size: 14px;
+}
+
+.fz-pinned-dots {
+  display: flex;
+  height: 30px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.fz-pinned-dots > span {
+  width: 3px;
+  flex: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.fz-pinned-dots > span.is-on {
+  background: var(--accent);
+}
+
+.fz-pinned-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fz-pinned-unpin {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.fz-pinned-unpin:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.fz-menu-sep {
+  height: 1px;
+  margin: 6px 14px;
+  background: var(--divider);
+}
+
+.fz-quick-reactions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-quick-reactions button {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-size: 24px;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.fz-quick-reactions button:hover,
+.fz-quick-reactions button:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transform: scale(1.12);
+}
+
+.fz-quick-reactions button.is-mine {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.fz-quick-reactions .fz-quick-more {
+  color: var(--text-muted);
+  font-size: 24px;
+  font-weight: 300;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Anexos e arrastar
+   --------------------------------------------------------------------------------------------- */
+
+.fz-attach {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+
+:root[data-theme="dark"] .fz-attach,
+:root:not([data-theme]) .fz-attach {
+  background: var(--app-bg);
+}
+
+.fz-attach-head {
+  display: flex;
+  height: 60px;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.fz-attach-stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 48px;
+}
+
+.fz-attach-big {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 4px;
+  object-fit: contain;
+  box-shadow: var(--shadow);
+}
+
+.fz-attach-doc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.fz-attach-caption {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 8px 48px;
+}
+
+.fz-attach-caption input {
+  width: min(640px, 100%);
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+}
+
+:root[data-theme="light"] .fz-attach-caption input {
+  background: var(--surface);
+}
+
+.fz-attach-caption input:disabled {
+  opacity: 0.6;
+}
+
+.fz-attach-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 24px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+
+.fz-attach-strip {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 4px;
+}
+
+.fz-attach-thumb {
+  display: flex;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.fz-attach-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fz-attach-thumb.is-selected {
+  border-color: var(--accent);
+}
+
+.fz-attach-thumb.is-add {
+  border: 1.5px dashed color-mix(in srgb, var(--text-muted) 70%, transparent);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 26px;
+  font-weight: 300;
+}
+
+.fz-attach-thumb-ext {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fz-attach-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--surface-hover);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.fz-attach-send {
+  position: relative;
+  display: flex;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 1px 3px rgb(11 20 26 / 0.4);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.fz-attach-send:hover {
+  transform: scale(1.04);
+}
+
+.fz-attach-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  box-shadow: var(--shadow);
+}
+
+.fz-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  padding: 16px;
+  background: var(--overlay);
+  pointer-events: none;
+}
+
+.fz-drop-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--accent);
+  border-radius: 14px;
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Painel de dados e visualizador
+   --------------------------------------------------------------------------------------------- */
+
+.fz-info {
+  display: flex;
+  width: min(400px, 40%);
+  min-width: 300px;
+  flex: none;
+  flex-direction: column;
+  border-left: 1px solid var(--divider);
+  background: var(--app-bg);
+}
+
+:root[data-theme="dark"] .fz-info,
+:root:not([data-theme]) .fz-info {
+  background: var(--app-bg);
+}
+
+.fz-info-head {
+  display: flex;
+  height: 60px;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px 0 12px;
+  background: var(--chat-header);
+  box-shadow: 0 1px 0 var(--divider);
+}
+
+.fz-info-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.fz-info-card {
+  margin-bottom: 10px;
+  padding: 14px 24px 16px;
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgb(11 20 26 / 0.08);
+}
+
+.fz-info-label {
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.fz-info-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+}
+
+.fz-info-thumb {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.fz-info-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fz-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: var(--overlay);
+  color: var(--text);
+}
+
+.fz-viewer-bar {
+  display: flex;
+  height: 64px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px 0 18px;
+}
+
+.fz-viewer-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  padding: 12px 72px 24px;
+  touch-action: none;
+}
+
+.fz-viewer-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  box-shadow: 0 8px 40px rgb(0 0 0 / 0.35);
+}
+
+.fz-viewer-nav {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-top: -24px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.fz-viewer-nav:hover {
+  background: var(--surface-hover);
+}
+
+.fz-viewer-caption {
+  flex: none;
+  max-height: 96px;
+  overflow-y: auto;
+  padding: 0 24px 22px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text);
+  user-select: text;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Sem conversa
+   --------------------------------------------------------------------------------------------- */
+
+.fz-placeholder {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 40px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.fz-placeholder-art svg circle:first-child {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.fz-placeholder-foot {
+  position: absolute;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+/* O anel de foco global da casca não serve para campos de texto que já têm fundo próprio. */
+.fz-input textarea:focus-visible,
+.fz-search input:focus-visible,
+.fz-emoji-search input:focus-visible,
+.fz-attach-caption input:focus-visible {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Seleção de mensagens, favoritas, encaminhadas (menu ⋮ › Selecionar mensagens)
+   --------------------------------------------------------------------------------------------- */
+
+.fz-checkbox {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 85%, transparent);
+  border-radius: 5px;
+  color: var(--on-accent);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.fz-checkbox.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.fz-radio {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 85%, transparent);
+  border-radius: 9999px;
+}
+
+.fz-radio.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 10px var(--accent);
+}
+
+.fz-row.is-selecting {
+  position: relative;
+  cursor: pointer;
+  padding-left: calc(clamp(12px, 6.5%, 64px) + 34px);
+}
+
+.fz-row.is-selecting * {
+  cursor: pointer;
+}
+
+.fz-row.is-selecting .fz-bubble-menu,
+.fz-row.is-selecting .fz-react-hover {
+  display: none;
+}
+
+.fz-row.is-selected {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.fz-row-check {
+  position: absolute;
+  left: clamp(12px, 3%, 28px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.fz-row.is-first .fz-row-check {
+  margin-top: 4px;
+}
+
+.fz-selbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  min-height: 62px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px 10px;
+  background: var(--chat-header);
+  box-shadow: 0 -1px 0 var(--divider);
+}
+
+.fz-meta-star {
+  flex: none;
+  margin-right: 1px;
+  color: var(--meta);
+}
+
+.fz-forwarded {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px;
+  color: var(--meta);
+  font-size: 12.5px;
+  font-style: italic;
+}
+
+.fz-forwarded.is-media {
+  margin: 2px 4px 4px;
+}
+
+/* "Encaminhar mensagem para" (Forward.tsx) */
+.fz-fwd-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 8px;
+}
+
+.fz-fwd-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin: 4px 20px 8px;
+  padding: 0 6px 0 14px;
+  border: 2px solid var(--accent);
+  border-radius: 9999px;
+  background: var(--surface);
+  cursor: text;
+}
+
+.fz-fwd-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.fz-fwd-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.fz-fwd-list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  scrollbar-width: thin;
+}
+
+.fz-fwd-section {
+  padding: 14px 14px 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.fz-fwd-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.fz-fwd-row:hover {
+  background: var(--surface-hover);
+}
+
+.fz-fwd-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 22px;
+  border-top: 1px solid var(--divider);
+  background: var(--surface);
+}
+
+.fz-fwd-send {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+.fz-fwd-send:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.fz-forward-hover {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.is-in .fz-forward-hover {
+  right: -76px;
+}
+
+.is-out .fz-forward-hover {
+  left: -76px;
+}
+
+.fz-row:hover .fz-forward-hover,
+.fz-forward-hover:focus-visible {
+  opacity: 1;
+}
+
+.fz-row.is-selecting .fz-forward-hover {
+  display: none;
+}
+
+/* "Dados da mensagem" (MessageInfo.tsx): a bolha sobre o papel de parede, sem os botões de passar o mouse. */
+.fz-info-preview {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 6px 14px;
+  pointer-events: none;
+}
+
+.fz-info-preview .fz-row {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.fz-info-preview .fz-react-hover,
+.fz-info-preview .fz-forward-hover,
+.fz-info-preview .fz-bubble-menu {
+  display: none;
+}
+
+.fz-info-sections {
+  padding: 6px 0 16px;
+}
+
+.fz-info-section {
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-info-section:last-child {
+  border-bottom: 0;
+}
+
+.fz-info-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px 6px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.fz-info-person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 24px;
+}
+
+.fz-info-left {
+  padding: 6px 24px 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.fz-info-direct {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-info-direct:last-child {
+  border-bottom: 0;
+}
+
+.fz-info-row {
+  display: flex;
+  width: calc(100% + 24px);
+  align-items: center;
+  gap: 16px;
+  margin: 0 -12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.fz-info-row:hover {
+  background: var(--surface-hover);
+}
+
+.fz-starred-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fz-starred-row:hover {
+  background: var(--surface-hover);
+}
+
+.fz-starred-text {
+  color: var(--text-muted);
+  font-size: 13.5px;
+}

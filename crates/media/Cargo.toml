@@ -1,0 +1,31 @@
+[package]
+name = "ferrozap-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+ferrozap-core = { version = "0.1.0", path = "../core" }
+log = "0.4.35"
+# E/S de áudio (WASAPI no Windows, sem toolchain extra).
+cpal = "0.18.2"
+# Demux/decodificação em Rust puro; o Opus vem de `symphonia-opus`.
+symphonia = { version = "0.6.1", default-features = false, features = [
+    "ogg",
+    "mkv",
+    "isomp4",
+    "aac",
+    "mp3",
+    "vorbis",
+    "flac",
+    "wav",
+    "pcm",
+    "opt-simd",
+] }
+symphonia-opus = "0.1.3"
+# Codificador Opus + mux Ogg em Rust puro (sem libopus/CMake).
+opus-pure = "0.2.3"
+rubato = "5.1.0"
+audioadapter-buffers = "5.2.0"
+rtrb = "0.4.1"

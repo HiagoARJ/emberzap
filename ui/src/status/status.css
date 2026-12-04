@@ -1,0 +1,182 @@
+/* Seções Status e Canais (agente de Status/Canais). Só classes `fz-st-*` e `fz-ch-*`. */
+
+/* Visualizador e editores: sempre escuros, como no WhatsApp, nos dois temas. */
+.fz-st-overlay {
+  position: fixed;
+  inset: 0;
+  top: var(--fz-overlay-top, var(--titlebar-h, 0px));
+  z-index: 55;
+  background: #111b21;
+  color: #e9edef;
+  --text: #e9edef;
+  --text-muted: #aebac1;
+}
+
+/* Cartão 9:16 que cabe na janela, deixando espaço para as setas e a barra de resposta. */
+.fz-st-card {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  height: min(calc(100% - 16px), calc((100vw - 200px) * 16 / 9));
+  max-height: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0b141a;
+  touch-action: none;
+}
+
+.fz-st-card img,
+.fz-st-card video {
+  -webkit-user-drag: none;
+}
+
+.fz-st-bar {
+  position: relative;
+  height: 3px;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.32);
+}
+
+.fz-st-bar > i {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.fz-st-bar[data-state="done"] > i {
+  transform: none;
+}
+
+.fz-st-bar[data-state="now"] > i {
+  animation-name: fz-st-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes fz-st-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.fz-st-shade-top {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.15) 70%, transparent);
+}
+
+.fz-st-shade-bottom {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.65), transparent);
+}
+
+.fz-st-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.1);
+  color: #e9edef;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.fz-st-round:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.fz-st-round:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.fz-st-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #e9edef;
+  transition: background-color 0.15s;
+}
+
+.fz-st-ghost:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.fz-st-reply {
+  background: #202c33;
+}
+
+.fz-st-reply input::placeholder,
+.fz-st-caption::placeholder {
+  color: #8696a0;
+}
+
+/* Editor de texto: o campo cresce com o conteúdo e fica centralizado. */
+.fz-st-compose-text {
+  field-sizing: content;
+  resize: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  text-align: center;
+  max-width: 100%;
+  min-width: 2ch;
+  overflow: hidden;
+  caret-color: #fff;
+}
+
+.fz-st-compose-text::placeholder {
+  color: rgb(255 255 255 / 0.65);
+}
+
+.fz-st-emoji {
+  font-family: var(--font-emoji);
+}
+
+/* Seção silenciada da lista. */
+.fz-st-muted-row {
+  opacity: 0.55;
+}
+
+/* Pílula "Seguir" dos canais (verde-escuro do WhatsApp; texto claro nos dois temas). */
+.fz-ch-follow {
+  background: #103529;
+  color: #21c063;
+}
+
+:root[data-theme="light"] .fz-ch-follow {
+  background: #d9fdd3;
+  color: #008069;
+}
+
+.fz-ch-follow:hover {
+  filter: brightness(1.15);
+}
+
+:root[data-theme="light"] .fz-ch-follow:hover {
+  filter: brightness(0.96);
+}
+
+.fz-ch-outline {
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  color: var(--text);
+}
+
+.fz-ch-outline:hover {
+  background: var(--surface-hover);
+}
+
+/* Links no status de texto: brancos e sublinhados sobre o fundo colorido; clicáveis (o visualizador não avança ao clicar num <a>). */
+.fz-st-text .wa-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  word-break: break-all;
+}
+

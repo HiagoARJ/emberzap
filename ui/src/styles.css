@@ -1,0 +1,477 @@
+@import "tailwindcss";
+
+/* Tokens de cor compartilhados. Telas usam as classes do Tailwind geradas pelo @theme
+   (`bg-panel`, `text-muted`, `bg-bubble-out`...) ou `var(--...)` em CSS próprio.
+   O tema vem de `data-theme` no <html>, aplicado pela store de tema. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Paleta do WhatsApp Desktop atual (tema escuro), medida na tela do app oficial. */
+  --app-bg: #161717;
+  --panel: #161717;
+  --chat-bg: #161717;
+  --surface: #2e2f2f;
+  --surface-hover: #242626;
+  --surface-selected: #2e2f2f;
+  --divider: #2a2c2c;
+  --bubble-in: #242626;
+  --bubble-out: #144d37;
+  --text: #fafafa;
+  --text-muted: #a5a5a5;
+  --accent: #21c063;
+  --on-accent: #0a0a0a;
+  --link: #53bdeb;
+  --read-tick: #53bdeb;
+  --danger: #f15c6d;
+  --unread-badge: #21c063;
+  --shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #ffffff;
+  --panel: #ffffff;
+  --chat-bg: #f5f1eb;
+  --surface: #f2f1ef;
+  --surface-hover: #f5f5f4;
+  --surface-selected: #ebebea;
+  --divider: #ebe9e6;
+  --bubble-in: #ffffff;
+  --bubble-out: #d9fdd3;
+  --text: #0a0a0a;
+  --text-muted: #5f6368;
+  --accent: #1daa61;
+  --on-accent: #ffffff;
+  --link: #027eb5;
+  --read-tick: #53bdeb;
+  --danger: #ea0038;
+  --unread-badge: #1daa61;
+  --shadow: 0 2px 12px rgb(11 20 26 / 0.12);
+}
+
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-panel: var(--panel);
+  --color-chat: var(--chat-bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-divider: var(--divider);
+  --color-bubble-in: var(--bubble-in);
+  --color-bubble-out: var(--bubble-out);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-link: var(--link);
+  --color-read-tick: var(--read-tick);
+  --color-danger: var(--danger);
+  --color-unread: var(--unread-badge);
+  /* "FzEmoji" (lib/emojiFont.ts) só cobre os emojis: na frente, troca os do Windows sem mexer no texto. */
+  --font-sans: "FzEmoji", "Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif;
+  --font-emoji: "FzEmoji", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* =============================================================================================
+   Casca (agente da casca). Acréscimos — os tokens acima não mudam.
+   ============================================================================================= */
+
+/* Tokens derivados. `--chrome` é o fundo da barra de título, do trilho e da área vazia: sólido sem
+   vidro, translúcido quando o Mica/Acrylic está realmente aplicado (`data-backdrop`, do launchInfo).
+   A lista de conversas é um "cartão" (`--panel`) encaixado na moldura, com borda `--shell-border`. */
+:root {
+  --chrome-solid: #1d1f1f;
+  --chrome: var(--chrome-solid);
+  --shell-border: #343636;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --popover: #232525;
+  --warn: #f2c14e;
+  --warn-soft: color-mix(in srgb, #f2c14e 14%, transparent);
+  --titlebar-h: 36px;
+  --rail-w: 60px;
+  /* Trilho: item selecionado e ícones. */
+  --rail-on: #343636;
+  --rail-icon: #a5a5a5;
+  /* Chips de filtro: contorno quando desligado, verde quando ligado. */
+  --chip-border: #2e2f2f;
+  --chip-on-bg: #103529;
+  --chip-on-text: #d9fdd3;
+  /* Botão redondo de ação (nova conversa) e o ponto de novidade do trilho. */
+  --fab: #21c063;
+  --on-fab: #0a0a0a;
+  --row-hover: #242626;
+  --row-selected: #2e2f2f;
+  --placeholder: #a5a5a5;
+}
+
+:root[data-theme="light"] {
+  --chrome-solid: #f7f5f3;
+  --shell-border: #e3e0dc;
+  --popover: #ffffff;
+  --warn: #a8730b;
+  --warn-soft: #fdf3d8;
+  --rail-on: #e6e3df;
+  --rail-icon: #54585c;
+  --chip-border: #dedbd7;
+  --chip-on-bg: #d9fdd3;
+  --chip-on-text: #15603e;
+  --fab: #1daa61;
+  --on-fab: #ffffff;
+  --row-hover: #f5f5f4;
+  --row-selected: #ebebea;
+  --placeholder: #6b6f73;
+}
+
+:root[data-backdrop="mica"],
+:root[data-backdrop="acrylic"] {
+  --chrome: color-mix(in srgb, var(--chrome-solid) 70%, transparent);
+}
+
+@theme inline {
+  --color-chrome: var(--chrome);
+  --color-chrome-solid: var(--chrome-solid);
+  --color-shell-border: var(--shell-border);
+  --color-rail-on: var(--rail-on);
+  --color-rail-icon: var(--rail-icon);
+  --color-chip-border: var(--chip-border);
+  --color-chip-on: var(--chip-on-bg);
+  --color-chip-on-text: var(--chip-on-text);
+  --color-fab: var(--fab);
+  --color-on-fab: var(--on-fab);
+  --color-row-hover: var(--row-hover);
+  --color-row-selected: var(--row-selected);
+  --color-placeholder: var(--placeholder);
+  --color-accent-soft: var(--accent-soft);
+  --color-popover: var(--popover);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+}
+
+/* Com vidro aplicado, a janela é transparente e o DWM desenha o material por trás. */
+:root[data-backdrop="mica"],
+:root[data-backdrop="acrylic"],
+:root[data-backdrop="mica"] body,
+:root[data-backdrop="acrylic"] body {
+  background: transparent;
+}
+
+@layer base {
+  body {
+    overflow: hidden;
+    font-size: 14px;
+    cursor: default;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  .selectable {
+    user-select: text;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+  }
+}
+
+/* Superfícies flutuantes (menu, dica, diálogo). */
+.fz-popover {
+  background: var(--popover);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+    0 12px 32px -8px rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme="light"] .fz-popover {
+  box-shadow:
+    0 0 0 1px rgb(11 20 26 / 0.08),
+    0 12px 32px -10px rgb(11 20 26 / 0.25);
+}
+
+.fz-dialog {
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+    0 24px 60px -12px rgb(0 0 0 / 0.55);
+}
+
+/* Botões de janela: nada de anel de foco arredondado na quina, e o vermelho do sistema. */
+.fz-winbtn:focus-visible {
+  outline-offset: -2px;
+}
+
+.fz-winbtn-close:hover,
+.fz-winbtn-close:focus-visible {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.fz-winbtn-close:active {
+  background: #b0271a;
+  color: #fff;
+}
+
+/* Brilho atravessando os esqueletos e a faixa de sincronização. */
+@keyframes fz-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.fz-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.fz-skeleton::after,
+.fz-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 9%, transparent), transparent);
+  animation: fz-shimmer 1.4s ease-in-out infinite;
+}
+
+.fz-progress {
+  position: relative;
+  overflow: hidden;
+}
+
+.fz-progress::after {
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation-duration: 1.2s;
+}
+
+@keyframes fz-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.fz-pulse {
+  animation: fz-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fz-skeleton::after,
+  .fz-progress::after,
+  .fz-pulse,
+  .animate-spin {
+    animation: none;
+  }
+}
+
+/* Alça de redimensionar a barra lateral: fina, mas com área de clique larga. */
+.fz-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+
+.fz-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.5px;
+  width: 1px;
+  background: transparent;
+  transition: background-color 0.15s;
+}
+
+.fz-resizer:hover::after,
+.fz-resizer[data-dragging="true"]::after {
+  background: var(--accent);
+}
+
+/* Trilho: o item ligado tem o ícone preenchido, com os traços internos "vazados" na cor do fundo. */
+.fz-rail-btn[aria-current="page"][data-fill="fill"] svg > *,
+.fz-rail-btn[aria-current="page"][data-fill="cut-last"] svg > *,
+.fz-rail-btn[aria-current="page"][data-fill="cut"] svg > :first-child {
+  fill: currentColor;
+}
+
+.fz-rail-btn[aria-current="page"][data-fill="cut"] svg > :not(:first-child),
+.fz-rail-btn[aria-current="page"][data-fill="cut-last"] svg > :last-child {
+  fill: none;
+  stroke: var(--rail-on);
+  stroke-width: 2;
+}
+
+/* Lista de conversas: a seta do menu só aparece no hover/foco da linha (como no WhatsApp). */
+.fz-chatrow-menu {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity 0.12s;
+}
+
+.fz-chatrow:hover .fz-chatrow-menu,
+.fz-chatrow-menu:focus-visible,
+.fz-chatrow[data-menu="true"] .fz-chatrow-menu {
+  opacity: 1;
+  width: 22px;
+}
+
+/* Cursor de teclado da lista: só aparece com a lista focada pelo teclado. */
+.fz-listbox:focus-visible {
+  outline: none;
+}
+
+.fz-listbox:focus-visible .fz-cursor {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* =============================================================================================
+   Personalização (agente da personalização). Acréscimos — os tokens acima não mudam.
+   ============================================================================================= */
+
+/* Controle deslizante: trilho fino com a parte preenchida em destaque, bolinha como a do Switch. */
+.fz-slider {
+  height: 20px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fz-slider:disabled {
+  cursor: not-allowed;
+}
+
+.fz-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), color-mix(in srgb, var(--text) 18%, transparent) var(--fill, 0%));
+}
+
+.fz-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 0.12s;
+}
+
+.fz-slider:not(:disabled):hover::-webkit-slider-thumb,
+.fz-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.fz-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.fz-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.fz-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+.fz-slider:focus-visible {
+  outline: none;
+}
+
+.fz-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--accent);
+}
+
+/* Bolinha de cor: anel fino para cores parecidas com o fundo do diálogo. */
+.fz-color {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+/* Tokens de um tema forçados num trecho da tela (prévia do fundo do outro tema). Mesmos valores
+   dos blocos do topo; só o que a prévia da conversa usa. */
+.fz-theme-dark {
+  color-scheme: dark;
+  --chat-bg: #161717;
+  --bubble-in: #242626;
+  --bubble-out: #144d37;
+  --text: #fafafa;
+  --text-muted: #a5a5a5;
+  --surface: #2e2f2f;
+  --meta: rgb(233 237 239 / 0.6);
+  --doodle: rgb(255 255 255 / 0.028);
+  --veil-rgb: 0 0 0;
+  --chip-bg: #182229;
+  --read-tick: #53bdeb;
+}
+
+.fz-theme-light {
+  color-scheme: light;
+  --chat-bg: #f5f1eb;
+  --bubble-in: #ffffff;
+  --bubble-out: #d9fdd3;
+  --text: #0a0a0a;
+  --text-muted: #5f6368;
+  --surface: #f2f1ef;
+  --meta: #667781;
+  --doodle: rgb(84 101 111 / 0.06);
+  --veil-rgb: 255 255 255;
+  --chip-bg: #ffffff;
+  --read-tick: #53bdeb;
+}

@@ -1,0 +1,18 @@
+[package]
+name = "ferrozap-ui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.104"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+eframe = "0.37.0"
+egui = "0.37.0"
+egui_extras = "0.37.0"
+ferrozap-core = { version = "0.1.0", path = "../core" }
+ferrozap-demo = { version = "0.1.0", path = "../demo" }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+log = "0.4.35"
+open = "5.4.5"
+qrcode = { version = "0.14.1", default-features = false }
+rfd = "0.18.0"

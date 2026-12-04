@@ -1,0 +1,525 @@
+/* Galeria "Mídia" (agente da galeria). Só usa os tokens de styles.css; nada global. */
+
+.fz-gallery {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+
+/* ---- Cabeçalho ---------------------------------------------------------------------------- */
+
+.fz-media-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  flex: none;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.fz-media-tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+}
+
+.fz-media-tab {
+  position: relative;
+  padding: 0 14px;
+  font-size: 14.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.fz-media-tab:hover,
+.fz-media-tab.is-active {
+  color: var(--text);
+}
+
+.fz-media-tab.is-active {
+  font-weight: 600;
+}
+
+.fz-media-tab:focus-visible {
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.fz-media-tab-line {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.fz-media-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(260px, 100%);
+  height: 36px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 0.15s;
+}
+
+.fz-media-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.fz-media-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.fz-media-search input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ---- Barra de seleção --------------------------------------------------------------------- */
+
+.fz-media-selbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  flex: none;
+  padding: 0 12px 0 10px;
+  border-bottom: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+/* ---- Corpo -------------------------------------------------------------------------------- */
+
+.fz-media-body {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.fz-media-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  contain: strict;
+  overscroll-behavior: contain;
+}
+
+.fz-media-list {
+  position: relative;
+}
+
+.fz-media-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100%;
+  will-change: transform;
+}
+
+.fz-media-month {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 44px;
+  padding: 0 20px 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.fz-media-more {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+}
+
+.fz-media-dots {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: fz-media-spin 0.8s linear infinite;
+}
+
+@keyframes fz-media-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Células da grade --------------------------------------------------------------------- */
+
+.fz-media-cell {
+  position: relative;
+  display: block;
+  height: 100%;
+  flex: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  cursor: pointer;
+  contain: strict;
+}
+
+.fz-media-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.18s ease-out;
+}
+
+.fz-media-cell.is-sticker {
+  background: color-mix(in srgb, var(--surface) 55%, var(--panel));
+}
+
+.fz-media-cell.is-sticker img {
+  object-fit: contain;
+  padding: 12%;
+}
+
+.fz-media-cell:hover img {
+  transform: scale(1.025);
+}
+
+.fz-media-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: transparent;
+  transition: background-color 0.12s;
+}
+
+.fz-media-cell:hover::after {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.fz-media-cell:focus-visible {
+  outline-offset: -3px;
+}
+
+.fz-media-cell.is-selected img {
+  transform: scale(0.86);
+  border-radius: 6px;
+}
+
+.fz-media-cell.is-selected::after {
+  box-shadow: inset 0 0 0 3px var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.fz-media-fallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.fz-media-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 10px 8px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.28) 55%, transparent);
+  color: #fff;
+  pointer-events: none;
+  text-align: left;
+}
+
+.fz-media-sender {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+/* Nomes próprios da galeria (`fz-gallery-*`): `.fz-media`, `.fz-media-badge` e `.fz-doc-icon` são
+   do chat.css e, com o mesmo nome, uma folha mudava a outra (bolhas de foto com fundo e borda da
+   galeria, ícone de documento da conversa com a folha dobrada). */
+.fz-media-shade .fz-gallery-badge {
+  position: static;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.45);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fz-gallery-badge.is-video {
+  padding: 0;
+  background: transparent;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+.fz-media-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--on-accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+.fz-media-cell.is-selected .fz-media-check,
+.fz-media-check.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.fz-media-check.is-inline {
+  position: static;
+  flex: none;
+  border-color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+.fz-media-check.is-inline.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* ---- Linhas das listas -------------------------------------------------------------------- */
+
+.fz-media-item {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  margin: 0 8px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.fz-media-item:hover {
+  background: var(--surface-hover);
+}
+
+.fz-media-item.is-selected {
+  background: var(--accent-soft);
+}
+
+.fz-media-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.fz-media-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  opacity: 0.75;
+  transition: opacity 0.12s;
+}
+
+.fz-media-act {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s,
+    transform 0.08s;
+}
+
+.fz-media-act:is(button):hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.fz-media-item:hover .fz-media-act:is(button):hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.fz-media-act:is(button):active {
+  transform: scale(0.92);
+}
+
+.fz-media-item:hover .fz-media-actions,
+.fz-media-item:focus-within .fz-media-actions {
+  opacity: 1;
+}
+
+.fz-gallery-doc {
+  position: relative;
+  display: flex;
+  width: 40px;
+  height: 48px;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 7px;
+  border-radius: 6px;
+  /* Folha com a ponta dobrada. */
+  background:
+    linear-gradient(225deg, var(--panel) 0 9px, color-mix(in srgb, var(--doc) 55%, #000) 9px 13px, transparent 13px) no-repeat,
+    var(--doc);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.fz-link-icon {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--link-tone, var(--accent)) 22%, var(--surface));
+  color: color-mix(in srgb, var(--link-tone, var(--accent)) 70%, var(--text));
+}
+
+/* ---- Visualizador ------------------------------------------------------------------------- */
+
+.fz-mviewer {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+.fz-mviewer-bar {
+  display: flex;
+  height: 64px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px 0 18px;
+}
+
+.fz-mviewer-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px 80px 24px;
+}
+
+/* Ocupa o palco todo e se ajusta dentro dele: miniaturas pequenas também aparecem grandes. */
+.fz-mviewer-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.fz-mviewer-round {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  cursor: pointer;
+}
+
+.fz-mviewer-nav {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.fz-mviewer-nav:hover {
+  background: var(--surface-hover);
+}
+
+.fz-mviewer-caption {
+  flex: none;
+  max-height: 96px;
+  overflow-y: auto;
+  padding: 0 24px 22px;
+  text-align: center;
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fz-media-cell img,
+  .fz-media-dots {
+    transition: none;
+    animation: none;
+  }
+}

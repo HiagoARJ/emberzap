@@ -1,0 +1,15 @@
+[package]
+name = "ferrozap-demo"
+description = "Backend de demonstração do ferrozap (sem conta do WhatsApp e sem interface)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+ferrozap-core = { version = "0.1.0", path = "../core" }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+log = "0.4.35"
+
+[dev-dependencies]
+ferrozap-store = { version = "0.1.0", path = "../store" }

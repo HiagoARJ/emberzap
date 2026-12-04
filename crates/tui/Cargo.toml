@@ -1,0 +1,28 @@
+[package]
+name = "ferrozap-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ferrozap-tui"
+path = "src/main.rs"
+
+[features]
+default = ["full"]
+# Backend real (WhatsApp + SQLite). Sem ela só o modo `--demo` funciona.
+full = ["dep:ferrozap-store", "dep:ferrozap-wa", "dep:ferrozap-desktop"]
+
+[dependencies]
+anyhow = "1.0.104"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+ferrozap-core = { version = "0.1.0", path = "../core" }
+ferrozap-desktop = { version = "0.1.0", path = "../desktop", optional = true }
+ferrozap-store = { version = "0.1.0", path = "../store", optional = true }
+ferrozap-wa = { version = "0.1.0", path = "../wa", optional = true }
+log = "0.4.35"
+open = "5.4.5"
+qrcode = { version = "0.14.1", default-features = false }
+ratatui = "0.30.2"
+unicode-segmentation = "1.12"
+unicode-width = "0.2.3"

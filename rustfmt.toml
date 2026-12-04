@@ -1,0 +1,4 @@
+# Só opções estáveis: `cargo fmt` precisa funcionar no toolchain stable (CI).
+# O resto fica no padrão do rustfmt, que é o que o código já segue.
+edition = "2024"
+style_edition = "2024"
