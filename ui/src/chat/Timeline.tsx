@@ -20,32 +20,66 @@ const LOAD_OLDER_MARGIN = 900;
 /** Até aqui do fim conta como "no fim". */
 const END_THRESHOLD = 48;
 
-function estimate(row: Row | undefined, kinds: Map<string, string>): number {
+/** Linha de texto da bolha (`line-height` do `.fz-bubble`). */
+const LINE_PX = 19;
+/** Largura média de um caractere a 14,2 px, para estimar quantos cabem por linha. */
+const CHAR_PX = 7.2;
+
+/** Linhas que um texto ocupa com `perLine` caracteres por linha (cada parágrafo, ao menos 1). */
+function textLines(text: string, perLine: number): number {
+  let lines = 0;
+  for (const part of text.split("\n")) lines += Math.max(1, Math.ceil(part.length / perLine));
+  return lines;
+}
+
+/**
+ * Altura provável de uma linha antes de ela ser medida. Quanto mais perto da real, menor a
+ * correção quando ela entra na tela: posts longos de canal (20+ linhas e cartão de link)
+ * estimados como uma linha só faziam a conversa pular ao rolar para cima.
+ */
+function estimate(row: Row | undefined, messages: Message[], perLine: number): number {
   if (!row) return 60;
   if (row.type === "day") return 48;
   const extra = row.firstOfRun ? 12 : 2;
   if (row.album) return albumHeight(row.album.length) + 8 + extra;
-  const k = kinds.get(row.key) ?? "text";
-  switch (k) {
-    case "image":
-    case "video":
-    case "gif":
-      return 260 + extra;
-    case "sticker":
-      return 216 + extra;
+  const m = messages[row.index];
+  if (!m) return 40 + extra;
+  const quote = m.quoted ? 62 : 0;
+  const c = m.content;
+  const caption = (text: string | null | undefined) => (text?.trim() ? textLines(text, perLine) * LINE_PX + 12 : 0);
+  switch (c.type) {
+    case "text": {
+      const card = m.linkPreview ? (m.linkPreview.large ? 330 : 90) : 0;
+      return textLines(c.text, perLine) * LINE_PX + 26 + card + quote + extra;
+    }
+    case "media":
+      switch (c.media.kind) {
+        case "image":
+        case "video":
+        case "gif":
+          return 260 + caption(c.media.caption) + quote + extra;
+        case "sticker":
+          return 216 + extra;
+        case "document":
+          return 110 + caption(c.media.caption) + quote + extra;
+        default:
+          return 70 + quote + extra;
+      }
     case "location":
       return 250 + extra;
-    case "document":
     case "contactCard":
       return 110 + extra;
-    case "voice":
-    case "audio":
-      return 70 + extra;
     case "system":
       return 40;
     default:
       return 40 + extra;
   }
+}
+
+/** Ajusta a rolagem quando a linha que mudou está acima do que se vê (soma os ajustes do quadro). */
+function adjustAbove(item: { start: number }, _delta: number, instance: { scrollOffset: number | null }): boolean {
+  const pending = (instance as unknown as { scrollAdjustments?: number }).scrollAdjustments ?? 0;
+  return item.start < (instance.scrollOffset ?? 0) + pending;
 }
 
 function useToday(): Date {
@@ -76,20 +110,27 @@ export function Timeline() {
   const group = chat?.kind === "group";
 
   const rows = useMemo(() => buildRows(messages, today), [messages, today]);
-  const kinds = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const m of messages) map.set(m.key.id, m.content.type === "media" ? m.content.media.kind : m.content.type);
-    return map;
-  }, [messages]);
 
   const scroller = useRef<HTMLDivElement | null>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // Caracteres por linha de uma bolha (65% da largura da área, menos o respiro): base das
+  // estimativas de altura. Arredondado em degraus para não refazer tudo a cada pixel.
+  const [perLine, setPerLine] = useState(60);
+  useEffect(() => {
+    const el = scrollEl;
+    if (!el) return;
+    const update = () => setPerLine(Math.max(20, Math.round((el.clientWidth * 0.65 - 40) / CHAR_PX / 5) * 5));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [scrollEl]);
   // Funções estáveis entre quadros: o virtualizador refaz as medidas de TODAS as linhas quando
   // `getItemKey`/`estimateSize` mudam de identidade — com funções novas a cada render, cada
   // quadro de rolagem custava O(n) (milhares de linhas). Só mudam quando a lista muda.
   // Estimativas pré-calculadas: o virtualizador as consulta para milhares de linhas a cada
   // remedição, e um acesso a array é mais barato que refazer a conta.
-  const estimates = useMemo(() => Float64Array.from(rows, (r) => estimate(r, kinds)), [rows, kinds]);
+  const estimates = useMemo(() => Float64Array.from(rows, (r) => estimate(r, messages, perLine)), [rows, messages, perLine]);
   const estimateSize = useCallback((i: number) => estimates[i] ?? 60, [estimates]);
   const getItemKey = useCallback((i: number) => rows[i]?.key ?? i, [rows]);
   const getScrollElement = useCallback(() => scroller.current, []);
@@ -105,6 +146,10 @@ export function Timeline() {
     followOnAppend: true,
     scrollEndThreshold: END_THRESHOLD,
   });
+  // Linha acima da tela que muda de altura ao ser medida: compensa sempre a rolagem. O padrão
+  // da biblioteca não compensa rolando para cima (para não brigar com o gesto), mas num chat é
+  // justamente rolando para cima que as linhas antigas entram, e tudo embaixo pulava.
+  v.shouldAdjustScrollPositionOnItemSizeChange = adjustAbove;
 
   // Mensagens que chegaram com a conversa aberta ganham a animação de entrada; o histórico não.
   // Só roda quando a lista muda — rolar redesenha a linha do tempo a cada quadro e percorrer

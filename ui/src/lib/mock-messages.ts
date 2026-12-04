@@ -499,11 +499,20 @@ const LONG_TEXTS = [
   "Segue o link que eu comentei: https://exemplo.com.br/artigo-interessante",
 ];
 
+/** Post comprido de canal: vários parágrafos de tamanhos diferentes (`?posts=` no laboratório). */
+function channelPost(r: () => number): string {
+  const paragraphs = 2 + Math.floor(r() * 6);
+  const out: string[] = [];
+  for (let p = 0; p < paragraphs; p++) out.push(LONG_TEXTS[Math.floor(r() * 3)]!.repeat(1 + Math.floor(r() * 3)));
+  return `*Novidade do dia* 📢\n\n${out.join("\n\n")}`;
+}
+
 /**
  * Histórico longo e variado, todo antes de `beforeTs` (laboratório de desempenho: `?n=5000`).
  * Sobretudo texto, com fotos, voz, documentos, citações e reações espalhadas, ~14 por dia.
+ * `posts` é a fração de posts compridos de canal (padrão: nenhum).
  */
-export function historyScript(chat: MockChatSeed, beforeTs: number, count: number): Message[] {
+export function historyScript(chat: MockChatSeed, beforeTs: number, count: number, posts = 0): Message[] {
   const them: Person = { jid: chat.jid, name: chat.displayName };
   const people = chat.kind === "group" ? GROUP_PEOPLE : [them];
   const b = new Builder(chat.jid, `h${hash(chat.jid) % 9973}`, beforeTs);
@@ -526,7 +535,9 @@ export function historyScript(chat: MockChatSeed, beforeTs: number, count: numbe
     if (prev && r() < 0.04) opts.quote = prev;
     if (r() < 0.05) opts.reactions = [[mine ? them : ME, ["👍", "❤️", "😂"][Math.floor(r() * 3)]!]];
     let m: Message;
-    if (roll < 0.05) {
+    if (posts > 0 && r() < posts) {
+      m = b.text(who, ts, channelPost(r), opts);
+    } else if (roll < 0.05) {
       const k = Math.floor(r() * thumbs.length);
       m = b.add(who, ts, { type: "media", media: media("image", { width: 1200, height: 900, size: 240_000, thumbnail: thumbs[k]!, localPath: null, localUrl: null, caption: r() < 0.4 ? "Olha isso" : null }) }, opts);
     } else if (roll < 0.08) {

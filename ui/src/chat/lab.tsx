@@ -290,6 +290,54 @@ async function runPerf(t0: number) {
 
 if (q.get("perf") && seed) void runPerf(performance.now());
 
+/* `?jumptest=1` (com `&n=3000&delay=0&posts=0.6`): sobe do fim ao topo em passos de roda (`step`, padrão 120 px)
+   e mede o salto: a linha do meio da tela deve descer exatamente o que a rolagem subiu; o resto é salto. */
+async function runJumpTest() {
+  const step = Number(q.get("step")) || 120;
+  while (!document.querySelector(".fz-vrow")) await frame();
+  await new Promise((r) => setTimeout(r, 600));
+  const el = document.querySelector<HTMLElement>(".fz-timeline")!;
+  const anchor = () => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest<HTMLElement>(".fz-vrow");
+    return hit ?? null;
+  };
+  const jumps: number[] = [];
+  let steps = 0;
+  let still = 0;
+  const t0 = performance.now();
+  while (still < 20 && performance.now() - t0 < 120_000) {
+    const row = anchor();
+    const before = row?.getBoundingClientRect().top ?? 0;
+    const top0 = el.scrollTop;
+    el.scrollTop = top0 - step;
+    const moved = top0 - Math.max(0, top0 - step);
+    await frame();
+    await frame();
+    if (row?.isConnected) jumps.push(Math.abs(row.getBoundingClientRect().top - before - moved));
+    steps++;
+    const s = useChatStore.getState();
+    still = !s.hasMore && !s.loadingOlder && el.scrollTop < 2 ? still + 1 : 0;
+  }
+  const report = {
+    messages: useChatStore.getState().messages.length,
+    steps,
+    measured: jumps.length,
+    maxJump: Math.round(Math.max(0, ...jumps)),
+    over20: jumps.filter((j) => j > 20).length,
+    over100: jumps.filter((j) => j > 100).length,
+    totalJump: Math.round(jumps.reduce((a, b) => a + b, 0)),
+  };
+  console.info("[lab] jump", JSON.stringify(report));
+  const out = document.createElement("pre");
+  out.id = "jump";
+  out.textContent = JSON.stringify(report);
+  out.style.cssText = "position:fixed;left:8px;top:8px;z-index:99;background:#000c;color:#0f0;padding:6px;font:12px monospace";
+  document.body.append(out);
+}
+
+if (q.get("jumptest") && seed) void runJumpTest();
+
 // `?scrolllog=1`: registra a posição da linha do tempo a cada 250 ms (depurar saltos de rolagem).
 if (q.get("scrolllog")) {
   setInterval(() => {

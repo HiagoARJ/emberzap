@@ -154,10 +154,12 @@ function messagesOf(jid: Jid): Message[] {
     const now = Math.floor(Date.now() / 1000);
     list = !seed || seed.script === "empty" ? [] : seed.script === "group" ? groupScript(seed, now) : seed.script === "media" ? [...mediaScript(seed, now), ...mediaExtras(seed, now)] : directScript(seed, now);
     // `?n=5000`: completa com histórico antigo até ter n mensagens (teste de desempenho).
-    const n = Number(new URLSearchParams(location.search).get("n") ?? 0);
+    // `&posts=0.6`: 60% delas viram posts compridos de canal (teste de saltos ao rolar para cima).
+    const params = new URLSearchParams(location.search);
+    const n = Number(params.get("n") ?? 0);
     if (seed && list.length && n > list.length) {
       const t0 = performance.now();
-      list = [...historyScript(seed, list[0]!.timestamp - 3600, n - list.length), ...list];
+      list = [...historyScript(seed, list[0]!.timestamp - 3600, n - list.length, Number(params.get("posts") ?? 0)), ...list];
       labGenMs = performance.now() - t0;
       notify(`histórico de ${list.length} mensagens gerado em ${Math.round(labGenMs)} ms`);
     }

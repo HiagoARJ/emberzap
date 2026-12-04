@@ -359,6 +359,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A lista virtualizada compensa a rolagem sozinha; a ancoragem do navegador somaria outra. */
+  overflow-anchor: none;
   outline: none;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent;
