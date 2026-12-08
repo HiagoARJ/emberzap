@@ -9,6 +9,7 @@ export type PickerApi = Pick<
   | "sendPickerMedia"
   | "setStickerFavorite"
   | "createSticker"
+  | "createVideoSticker"
   | "sendMedia"
   | "saveTemp"
   | "prepareStickerSound"
@@ -25,8 +26,8 @@ export interface PickerBackend {
   onBackendEvent: typeof onBackendEvent;
   /** Há diálogo nativo de arquivos e caminhos reais no disco (Tauri). */
   native: boolean;
-  /** Troca o "escolher imagem" de "Criar figurinha" (laboratório/testes). */
-  pickImage?: () => Promise<{ path: string; preview: string | null } | null>;
+  /** Troca o "escolher imagem ou vídeo" de "Criar figurinha" (laboratório/testes). */
+  pickImage?: () => Promise<{ path: string; preview: string | null; video?: boolean } | null>;
 }
 
 export const pickerBackend: PickerBackend = { api, onBackendEvent, native: isTauri };

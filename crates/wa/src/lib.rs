@@ -11,6 +11,7 @@ mod inbound;
 mod jids;
 mod media;
 mod outbound;
+mod picture;
 mod session;
 mod status;
 mod stickers;

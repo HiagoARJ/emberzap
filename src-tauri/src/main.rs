@@ -40,6 +40,7 @@ mod thumbnails;
 mod toast;
 mod toast_avatar;
 mod tray;
+mod video_sticker;
 mod window;
 
 use std::path::PathBuf;
@@ -227,6 +228,7 @@ fn main() {
             commands::set_typing,
             commands::subscribe_presence,
             commands::fetch_avatar,
+            commands::fetch_full_avatar,
             commands::request_pairing_code,
             commands::reconnect,
             commands::logout,
@@ -280,6 +282,7 @@ fn main() {
             stickers::prepare_sticker_sound,
             stickers::send_sound_sticker,
             stickers::create_sticker,
+            stickers::create_video_sticker,
             status::list_statuses,
             status::list_saved_statuses,
             status::mark_status_viewed,

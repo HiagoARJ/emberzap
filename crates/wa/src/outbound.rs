@@ -6,11 +6,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, bail};
 use emberzap_core::{
-    ChatPatch, ChatStore, Command, Contact, Event, Jid as JidText, MAX_PINNED, Media, MediaKind,
-    Message, MessageContent, MessageKey, MessageStatus, PIN_LIMIT_MESSAGE, PrivacySetting,
-    PrivacySettings, PrivacyValue, Profile, Quoted, Reply,
+    ChatPatch, ChatStore, Command, Event, Jid as JidText, MAX_PINNED, Media, MediaKind, Message,
+    MessageContent, MessageKey, MessageStatus, PIN_LIMIT_MESSAGE, PrivacySetting, PrivacySettings,
+    PrivacyValue, Profile, Quoted, Reply,
 };
-use whatsapp_rust::http::HttpRequest;
 use whatsapp_rust::proto_helpers::{MessageBuilderExt as _, build_quote_context};
 use whatsapp_rust::upload::UploadOptions;
 use whatsapp_rust::wacore::iq::privacy as wa_privacy;
@@ -79,7 +78,14 @@ pub(crate) async fn handle(ctx: &Ctx, command: Command) {
         Command::SubscribePresence { jid } => {
             ("Acompanhar presença", subscribe_presence(ctx, &jid).await)
         }
-        Command::FetchAvatar { jid } => ("Baixar foto de perfil", fetch_avatar(ctx, jid).await),
+        Command::FetchAvatar { jid, group } => (
+            "Baixar foto de perfil",
+            crate::picture::fetch_avatar(ctx, jid, group).await,
+        ),
+        Command::FetchFullAvatar { jid, group, reply } => {
+            answer(&reply, crate::picture::fetch_full(ctx, jid, group).await);
+            return;
+        }
         Command::MarkUnread { chat } => ("Marcar como não lida", mark_unread(ctx, chat).await),
         Command::SetPinned { chat, pinned } => {
             ("Fixar conversa", set_pinned(ctx, chat, pinned).await)
@@ -584,6 +590,7 @@ fn prepare_media(path: &Path, kind: MediaKind, caption: Option<String>) -> Resul
         MediaKind::Sticker => {
             let sticker = media::prepare_sticker(bytes).context("figurinha inválida")?;
             bytes = sticker.webp;
+            meta.animated = media::webp_is_animated(&bytes);
             meta.mime = "image/webp".to_owned();
             meta.width = Some(sticker.width);
             meta.height = Some(sticker.height);
@@ -1587,62 +1594,9 @@ async fn subscribe_presence(ctx: &Ctx, jid: &str) -> Result<()> {
         .context("pedido de presença não enviado")
 }
 
-/// Baixa a foto atual; sem foto (removida ou escondida pela privacidade),
-/// esquece a gravada. Também usado quando chega aviso de troca de foto.
+/// Baixa a miniatura atual (`picture.rs`), sem grupo em comum.
 pub(crate) async fn fetch_avatar(ctx: &Ctx, jid: JidText) -> Result<()> {
-    let target = parse_jid(&jid)?;
-    let Some(picture) = ctx
-        .client
-        .contacts()
-        .get_profile_picture(&target, true)
-        .await
-        .context("consulta da foto falhou")?
-    else {
-        return forget_avatar(ctx, &jid).await;
-    };
-
-    let path = ctx
-        .avatar_dir
-        .join(media::avatar_file_name(&jid, &picture.id));
-    let lookup = jid.clone();
-    let previous = with_store(ctx, move |store| store.get_contact(&lookup))
-        .await?
-        .and_then(|contact| contact.avatar_path);
-    if previous.as_deref() == Some(path.as_path()) {
-        let probe = path.clone();
-        if blocking(move || Ok(probe.is_file())).await? {
-            return Ok(());
-        }
-    }
-
-    let response = ctx
-        .client
-        .http_client
-        .execute(HttpRequest::get(picture.url))
-        .await
-        .context("download da foto falhou")?;
-    if !(200..300).contains(&response.status_code) {
-        bail!(
-            "download da foto falhou com status {}",
-            response.status_code
-        );
-    }
-
-    let target_path = path.clone();
-    blocking(move || write_atomically(&target_path, &response.body)).await?;
-
-    let contact = Contact {
-        jid,
-        name: None,
-        push_name: None,
-        avatar_path: Some(path.clone()),
-    };
-    with_store(ctx, move |store| store.upsert_contact(&contact)).await?;
-    if let Some(old) = previous.filter(|old| *old != path) {
-        remove_avatar_file(ctx, old).await;
-    }
-    ctx.emit(Event::ContactsChanged);
-    Ok(())
+    crate::picture::fetch_avatar(ctx, jid, None).await
 }
 
 /// Esquece a foto gravada e apaga o arquivo; não avisa se não havia foto.
@@ -1662,7 +1616,7 @@ pub(crate) async fn forget_avatar(ctx: &Ctx, jid: &str) -> Result<()> {
 }
 
 /// Só apaga dentro da pasta de avatares: o caminho vem do banco.
-async fn remove_avatar_file(ctx: &Ctx, path: PathBuf) {
+pub(crate) async fn remove_avatar_file(ctx: &Ctx, path: PathBuf) {
     if !path.starts_with(&ctx.avatar_dir) {
         return;
     }

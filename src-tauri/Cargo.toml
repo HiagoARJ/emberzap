@@ -39,6 +39,9 @@ tauri = { version = "2.12.5", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-dialog = "2.8.4"
 # Precisa ser o primeiro plugin registrado: a segunda execução entrega os argumentos para esta.
 tauri-plugin-single-instance = "2.5.5"
+# Figurinha animada a partir de vídeo (`video_sticker.rs`): WebP animado com perdas. A
+# `static` compila a libwebp junto, sem precisar dela instalada.
+webp-animation = { version = "0.10.0", features = ["static"] }
 # Prazo das respostas do backend (`commands::ask`) e `block_in_place` no `save_temp_raw`; o
 # runtime já é o tokio multi-thread do Tauri.
 tokio = { version = "1.54.1", features = ["time", "rt-multi-thread"] }
@@ -63,6 +66,8 @@ windows = { version = "0.62.2", features = [
     "UI_Notifications",
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
+    # Quadros de vídeo para a figurinha animada (`video_sticker.rs`).
+    "Win32_Media_MediaFoundation",
     # Ícone escolhido na barra de tarefas e no Explorer (`shell_icon.rs`): propriedades da
     # janela (AUMID + RelaunchIconResource) e o ícone gravado no `.exe`.
     "Win32_Storage_EnhancedStorage",

@@ -262,6 +262,7 @@ describe("cache das listas e buscas locais", () => {
         sendPickerMedia: (chat, id, quoted) => cmd.send_picker_media!({ chat, id, quoted }) as Promise<void>,
         setStickerFavorite: (id, favorite) => cmd.set_sticker_favorite!({ id, favorite }) as Promise<void>,
         createSticker: (sourcePath) => cmd.create_sticker!({ sourcePath }) as Promise<string>,
+        createVideoSticker: (sourcePath) => cmd.create_video_sticker!({ sourcePath }) as Promise<string>,
         sendMedia: async () => undefined,
         saveTemp: async (name) => `C:\\tmp\\${name}`,
         prepareStickerSound: async (sourcePath) => ({ path: sourcePath, durationSecs: 1, waveform: [] }),

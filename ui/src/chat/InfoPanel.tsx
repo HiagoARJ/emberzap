@@ -4,15 +4,16 @@ import { toast } from "sonner";
 import { IconChevronRight, IconClose, IconCopy, IconDocument, IconDownload, IconImage, IconLink, IconMuted, IconPin, IconArchive, IconStar } from "@/icons";
 import { errorMessage } from "@/lib/ipc";
 import { ChatAutoDownload } from "@/settings/AutoDownload";
-import type { ChatKind, Message } from "@/lib/types";
+import type { ChatKind, Jid, Message } from "@/lib/types";
 import { backend } from "./backend";
 import { dateTime } from "./labels";
 import { summaryOf } from "./messages";
 import { PreviewLine } from "./Preview";
 import { openViewer } from "./ImageViewer";
+import { openPhoto } from "./PhotoViewer";
 import { isLoadableSrc, SafeImg } from "./Media";
 import { phoneFromJid } from "./labels";
-import { jumpTo, setPanel, useChatStore } from "./store";
+import { bareJid, jumpTo, requestAvatar, setPanel, useChatStore } from "./store";
 import { overlayOpen } from "./ui";
 import { Avatar, IconButton, Modal, Spinner } from "@/components";
 
@@ -138,7 +139,15 @@ export function InfoPanel({ jid }: { jid: string }) {
       </div>
       <div className="fz-info-scroll">
         <section className="fz-info-card flex flex-col items-center gap-1 pt-7 pb-5 text-center">
-          <Avatar url={chat?.avatarUrl} name={title} jid={jid} size={180} kind={kind} />
+          <button
+            type="button"
+            className="fz-info-photo"
+            aria-label={kind === "group" ? "Ver a foto do grupo" : "Ver a foto do perfil"}
+            title="Ver a foto"
+            onClick={() => openPhoto({ jid, title, url: chat?.avatarUrl ?? null })}
+          >
+            <Avatar url={chat?.avatarUrl} name={title} jid={jid} size={180} kind={kind} />
+          </button>
           <div className="mt-3 text-[22px] text-fg select-text">{title}</div>
           <div className="text-[15px] text-muted">{kind === "direct" ? phoneFromJid(jid) : `${KIND_LABEL[kind]}${stats.participants.length ? ` · ${stats.participants.length + 1} participantes vistos` : ""}`}</div>
         </section>
@@ -220,18 +229,32 @@ export function InfoPanel({ jid }: { jid: string }) {
             <div className="fz-info-label">Participantes que falaram aqui</div>
             <ul className="mt-1">
               {stats.participants.map(([who, name]) => (
-                <li key={who} className="flex items-center gap-3 py-2">
-                  <Avatar name={name} jid={who} size={36} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[14.5px] text-fg">{name}</span>
-                    <span className="block truncate text-[12.5px] text-muted">{phoneFromJid(who)}</span>
-                  </span>
-                </li>
+                <Participant key={who} jid={who} name={name} group={jid} />
               ))}
             </ul>
           </section>
         )}
       </div>
     </motion.aside>
+  );
+}
+
+/** Participante com a foto (pedida citando o grupo, para quem não está na agenda); clique amplia. */
+function Participant({ jid, name, group }: { jid: Jid; name: string; group: Jid }) {
+  const who = bareJid(jid);
+  const url = useChatStore((s) => s.avatars.get(who) ?? null);
+  useEffect(() => {
+    if (!url) requestAvatar(who, group);
+  }, [who, url, group]);
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <button type="button" className="fz-info-photo" aria-label={`Ver a foto de ${name}`} onClick={() => openPhoto({ jid: who, title: name, url, group })}>
+        <Avatar name={name} jid={who} url={url} size={36} />
+      </button>
+      <span className="min-w-0">
+        <span className="block truncate text-[14.5px] text-fg">{name}</span>
+        <span className="block truncate text-[12.5px] text-muted">{phoneFromJid(who)}</span>
+      </span>
+    </li>
   );
 }

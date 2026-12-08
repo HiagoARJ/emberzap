@@ -40,6 +40,7 @@ pub fn for_chat(state: &AppState, jid: &str, kind: ChatKind) -> Option<PathBuf> 
     if first_time {
         let _ = state.send(Command::FetchAvatar {
             jid: jid.to_owned(),
+            group: None,
         });
     }
     default_avatar(kind == ChatKind::Group)

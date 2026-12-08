@@ -250,11 +250,14 @@ async function loadContacts() {
 
 const avatarAsked = new Set<Jid>();
 
-/** Pede ao backend a foto de um participante uma vez por sessão; ela chega por `contactsChanged`. */
-export function requestAvatar(jid: Jid) {
+/**
+ * Pede ao backend a foto de um participante uma vez por sessão; ela chega por `contactsChanged`.
+ * `group` (o grupo onde a pessoa apareceu) deixa o WhatsApp mostrar a foto de quem não está na agenda.
+ */
+export function requestAvatar(jid: Jid, group: Jid | null = null) {
   if (avatarAsked.has(jid) || get().avatars.has(jid)) return;
   avatarAsked.add(jid);
-  void backend.api.fetchAvatar(jid).catch(() => undefined);
+  void backend.api.fetchAvatar(jid, group).catch(() => undefined);
 }
 
 let ownJidAsked = false;

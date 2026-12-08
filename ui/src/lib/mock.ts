@@ -1170,6 +1170,7 @@ const COMMANDS: Record<string, Handler> = {
     const online = hash(jid) % 3 === 0;
     setTimeout(() => emit({ type: "presence", jid, online, lastSeen: online ? null : nowSecs() - (hash(jid) % 7200) }), 300);
   },
+  fetch_full_avatar: (a) => db.chats.get(str(a, "jid"))?.chat.avatarUrl ?? null,
   fetch_avatar: (a) => {
     const rec = db.chats.get(str(a, "jid"));
     if (!rec || rec.chat.avatarUrl || rec.seed.photo !== "fetch") return;

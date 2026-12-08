@@ -42,7 +42,7 @@ function MetaSpacer({ message }: { message: Message }) {
 const SenderAvatar = memo(function SenderAvatar({ jid, name }: { jid: Jid; name: string }) {
   const url = useChatStore((s) => s.avatars.get(jid) ?? null);
   useEffect(() => {
-    if (!url) requestAvatar(jid);
+    if (!url) requestAvatar(jid, useChatStore.getState().jid);
   }, [jid, url]);
   return <Avatar name={name} jid={jid} url={url} size={28} />;
 });

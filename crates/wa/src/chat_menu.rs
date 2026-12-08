@@ -433,6 +433,7 @@ async fn upload_again(ctx: &Ctx, media: &Media) -> Result<(MediaProto, Vec<u8>)>
         std::fs::read(&path).with_context(|| format!("não foi possível ler {}", path.display()))
     })
     .await?;
+    let animated = media.kind == MediaKind::Sticker && media::webp_is_animated(&bytes);
     let upload = ctx
         .client
         .upload(
@@ -454,6 +455,7 @@ async fn upload_again(ctx: &Ctx, media: &Media) -> Result<(MediaProto, Vec<u8>)>
             duration_secs: media.duration_secs,
             thumbnail: media.thumbnail.clone(),
             waveform: None,
+            animated,
         },
     );
     let opaque = encode_media_opaque(&proto);

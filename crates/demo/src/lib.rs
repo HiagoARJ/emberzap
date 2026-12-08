@@ -699,7 +699,17 @@ impl Demo {
                     });
                 }
             }
-            Command::FetchAvatar { jid } => self.fetch_avatar(jid),
+            Command::FetchAvatar { jid, .. } => self.fetch_avatar(jid),
+            // O demo só tem as fotos pequenas que ele mesmo desenha: devolve a mesma.
+            Command::FetchFullAvatar { jid, reply, .. } => {
+                self.fetch_avatar(jid.clone());
+                reply.send(Ok(self
+                    .store
+                    .get_contact(&jid)
+                    .ok()
+                    .flatten()
+                    .and_then(|c| c.avatar_path)));
+            }
             Command::RequestPairingCode { phone } => {
                 if self.phase != Phase::Pairing {
                     return;

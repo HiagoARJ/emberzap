@@ -183,6 +183,8 @@ export const api = {
   setStickerFavorite: (id: string, favorite: boolean) => call<void>("set_sticker_favorite", { id, favorite }),
   /** Converte uma imagem em figurinha WebP 512×512 e devolve o caminho para `sendMedia(..., "sticker", ...)`. */
   createSticker: (sourcePath: string) => call<string>("create_sticker", { sourcePath }),
+  /** Figurinha animada a partir de um vídeo (os primeiros 10 s, até 500 KB). O som vai à parte, por `prepareStickerSound`. */
+  createVideoSticker: (sourcePath: string) => call<string>("create_video_sticker", { sourcePath }),
   /** Som de figurinha nova a partir de um áudio ou do som de um vídeo (Ogg/Opus, até 10 s). */
   prepareStickerSound: (sourcePath: string) => call<VoiceNote>("prepare_sticker_sound", { sourcePath }),
   /** Envia a figurinha com som (`stickerPath` de `createSticker`, `soundPath` de `prepareStickerSound`). */
@@ -251,7 +253,10 @@ export const api = {
   edit: (key: MessageKey, text: string) => call<void>("edit_message", { key, text }),
   setTyping: (chat: Jid, typing: boolean) => call<void>("set_typing", { chat, typing }),
   subscribePresence: (jid: Jid) => call<void>("subscribe_presence", { jid }),
-  fetchAvatar: (jid: Jid) => call<void>("fetch_avatar", { jid }),
+  /** `group`: um grupo em comum, para a foto de quem não está na agenda. */
+  fetchAvatar: (jid: Jid, group: Jid | null = null) => call<void>("fetch_avatar", { jid, group }),
+  /** Foto em tamanho cheio (URL carregável), para ver ampliada; `null` = sem foto. */
+  fetchFullAvatar: (jid: Jid, group: Jid | null = null) => call<string | null>("fetch_full_avatar", { jid, group }),
 
   requestPairingCode: (phone: string) => call<void>("request_pairing_code", { phone }),
   reconnect: () => call<void>("reconnect"),

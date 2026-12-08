@@ -2725,6 +2725,56 @@ button.fz-sender:hover {
   background: var(--surface);
 }
 
+/* Foto do contato/grupo (e dos participantes) em "Dados da conversa": clique amplia. */
+.fz-info-photo {
+  border-radius: 9999px;
+  cursor: zoom-in;
+  transition: filter 0.15s, transform 0.15s;
+}
+.fz-info-photo:hover {
+  filter: brightness(0.92);
+}
+.fz-info-photo:active {
+  transform: scale(0.98);
+}
+.fz-info-photo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Foto de perfil ampliada (`PhotoViewer.tsx`). */
+.fz-photo-viewer {
+  position: fixed;
+  inset: 0;
+  top: var(--fz-overlay-top, var(--titlebar-h, 0px));
+  z-index: 56;
+  display: flex;
+  flex-direction: column;
+  background: rgb(11 20 26 / 0.94);
+}
+.fz-photo-viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 12px 0 18px;
+}
+.fz-photo-viewer-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 24px 32px;
+}
+.fz-photo-viewer-body img {
+  max-width: min(100%, 640px);
+  max-height: 100%;
+  border-radius: 6px;
+  object-fit: contain;
+  box-shadow: 0 8px 40px rgb(0 0 0 / 0.45);
+}
+
 .fz-info-thumb {
   aspect-ratio: 1;
   overflow: hidden;

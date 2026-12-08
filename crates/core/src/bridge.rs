@@ -197,6 +197,16 @@ pub enum Command {
     },
     FetchAvatar {
         jid: Jid,
+        /// Um grupo em comum: o WhatsApp mostra a foto de quem não está na agenda quando o
+        /// pedido diz de onde a pessoa é conhecida.
+        group: Option<Jid>,
+    },
+    /// A foto em tamanho cheio (a do `FetchAvatar` é a miniatura), para ver ampliada. `None` =
+    /// sem foto, ou escondida pela privacidade.
+    FetchFullAvatar {
+        jid: Jid,
+        group: Option<Jid>,
+        reply: Reply<Option<PathBuf>>,
     },
     RequestPairingCode {
         phone: String,
@@ -321,6 +331,10 @@ impl Command {
                 true
             }
             Self::GetProfile { reply } => {
+                reply.send(Err(message.to_owned()));
+                true
+            }
+            Self::FetchFullAvatar { reply, .. } => {
                 reply.send(Err(message.to_owned()));
                 true
             }

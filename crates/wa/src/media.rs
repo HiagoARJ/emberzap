@@ -225,6 +225,15 @@ pub(crate) struct StickerData {
     pub height: u32,
 }
 
+/// WebP animado: o cabeçalho estendido (`VP8X`) traz o bit de animação (0x02).
+pub(crate) fn webp_is_animated(bytes: &[u8]) -> bool {
+    bytes.len() > 20
+        && &bytes[0..4] == b"RIFF"
+        && &bytes[8..12] == b"WEBP"
+        && &bytes[12..16] == b"VP8X"
+        && bytes[20] & 0x02 != 0
+}
+
 /// WebP é repassado como está (preserva animação); outros formatos são
 /// convertidos para WebP sem perdas e reduzidos para caber em 512x512.
 pub(crate) fn prepare_sticker(bytes: Vec<u8>) -> Result<StickerData> {
@@ -415,6 +424,8 @@ pub(crate) struct OutgoingMedia {
     pub thumbnail: Option<Vec<u8>>,
     /// Só para mensagem de voz: 64 amplitudes 0–100.
     pub waveform: Option<Vec<u8>>,
+    /// Só para figurinha: WebP animado (o celular só anima com a marca no proto).
+    pub animated: bool,
 }
 
 /// Submessage de mídia do protocolo, independente do envelope `wa::Message`.
@@ -515,6 +526,7 @@ pub(crate) fn build_proto(kind: MediaKind, blob: UploadedBlob, meta: OutgoingMed
             mimetype: Some("image/webp".to_owned()),
             width: meta.width,
             height: meta.height,
+            is_animated: meta.animated.then_some(true),
             ..Default::default()
         }),
     }
@@ -744,6 +756,23 @@ mod tests {
     #[test]
     fn invalid_image_is_an_error() {
         assert!(inspect_image(b"not an image").is_err());
+    }
+
+    #[test]
+    fn animated_webp_is_recognized_by_the_vp8x_flag() {
+        let header = |flags: u8| {
+            let mut webp = b"RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0".to_vec();
+            webp.push(flags);
+            webp.extend([0; 9]);
+            webp
+        };
+        assert!(webp_is_animated(&header(0x02)));
+        assert!(webp_is_animated(&header(0x12)), "animada com alfa");
+        assert!(!webp_is_animated(&header(0x10)), "só alfa");
+        // Figurinha parada gerada aqui (VP8L, sem cabeçalho estendido).
+        let still = prepare_sticker(sample_png(64, 64)).unwrap().webp;
+        assert!(!webp_is_animated(&still));
+        assert!(!webp_is_animated(b"RIFF"));
     }
 
     #[test]

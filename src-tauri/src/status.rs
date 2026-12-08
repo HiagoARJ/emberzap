@@ -171,6 +171,7 @@ fn contact_dto(
         if first {
             let _ = app.state::<AppState>().send(Command::FetchAvatar {
                 jid: contact.jid.clone(),
+                group: None,
             });
         }
     }

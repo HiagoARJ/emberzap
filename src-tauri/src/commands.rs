@@ -591,9 +591,21 @@ pub fn subscribe_presence(state: State<'_, AppState>, jid: String) -> Res<()> {
     state.send(Command::SubscribePresence { jid })
 }
 
+/// `group`: um grupo em comum, para a foto de quem não está na agenda.
 #[tauri::command]
-pub fn fetch_avatar(state: State<'_, AppState>, jid: String) -> Res<()> {
-    state.send(Command::FetchAvatar { jid })
+pub fn fetch_avatar(state: State<'_, AppState>, jid: String, group: Option<String>) -> Res<()> {
+    state.send(Command::FetchAvatar { jid, group })
+}
+
+/// Foto de perfil (ou do grupo) em tamanho cheio, para ver ampliada; `None` = sem foto.
+#[tauri::command]
+pub async fn fetch_full_avatar(
+    app: AppHandle,
+    jid: String,
+    group: Option<String>,
+) -> Res<Option<String>> {
+    let path = ask(&app, |reply| Command::FetchFullAvatar { jid, group, reply }).await?;
+    Ok(path.and_then(|p| app.state::<AppState>().assets.url(&p)))
 }
 
 #[tauri::command]

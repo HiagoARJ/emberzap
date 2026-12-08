@@ -578,6 +578,24 @@ pub async fn create_sticker(app: AppHandle, source_path: String) -> Res<String> 
     .await
 }
 
+/// Figurinha animada a partir de um vídeo (os primeiros 10 s; `video_sticker.rs`), em
+/// `data_dir/tmp`. O som do vídeo vai à parte, por `prepare_sticker_sound`.
+#[tauri::command]
+pub async fn create_video_sticker(app: AppHandle, source_path: String) -> Res<String> {
+    blocking(move || {
+        let state = app.state::<AppState>();
+        let frames = crate::video_sticker::read_frames(std::path::Path::new(&source_path))?;
+        let webp = crate::video_sticker::encode(&frames)?;
+        std::fs::create_dir_all(&state.tmp_dir).map_err(|e| e.to_string())?;
+        let path = state
+            .tmp_dir
+            .join(format!("sticker-{}.webp", unix_millis()));
+        std::fs::write(&path, webp).map_err(|e| format!("Não deu para gravar a figurinha: {e}"))?;
+        Ok(path.to_string_lossy().into_owned())
+    })
+    .await
+}
+
 /// Reduz para caber em 512×512 sem distorcer e centraliza num quadro transparente (o
 /// WhatsApp exige figurinha quadrada de 512 px). WebP sem perdas, preservando o alfa.
 fn sticker_webp(bytes: &[u8]) -> Res<Vec<u8>> {

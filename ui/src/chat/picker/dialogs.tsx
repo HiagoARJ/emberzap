@@ -1,5 +1,5 @@
-// Diálogos da aba Figurinhas: "Pacotes de figurinhas" (⊕) e "Criar figurinha" (escolher imagem →
-// converter → prévia → enviar). No app, o arquivo vem do diálogo nativo; no navegador, de um
+// Diálogos da aba Figurinhas: "Pacotes de figurinhas" (⊕) e "Criar figurinha" (escolher imagem ou
+// vídeo → converter → prévia → enviar; o vídeo vira figurinha animada e já traz o som dele). No app, o arquivo vem do diálogo nativo; no navegador, de um
 // <input type=file> gravado com `saveTemp`.
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -55,6 +55,8 @@ export interface CreateState {
   stage: "idle" | "choosing" | "converting" | "preview" | "sending";
   path: string | null;
   preview: string | null;
+  /** Feita de um vídeo (figurinha animada). */
+  video: boolean;
   sound: StickerSound | null;
   soundStage: "idle" | "preparing" | "recording";
   recordSecs: number;
@@ -80,8 +82,12 @@ function readBase64(file: File): Promise<string> {
   });
 }
 
+const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "gif"];
+const VIDEO_EXT = ["mp4", "mov", "m4v", "webm", "mkv", "avi", "3gp", "wmv"];
+const isVideoPath = (path: string) => VIDEO_EXT.includes(path.split(".").pop()?.toLowerCase() ?? "");
+
 /** Navegador: abre o seletor de arquivo e devolve o arquivo escolhido (ou `null` se cancelar). */
-function browserPick(accept = "image/png,image/jpeg,image/webp,image/gif"): Promise<File | null> {
+function browserPick(accept = "image/png,image/jpeg,image/webp,image/gif,video/*"): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -92,22 +98,31 @@ function browserPick(accept = "image/png,image/jpeg,image/webp,image/gif"): Prom
   });
 }
 
-async function chooseImage(): Promise<{ path: string; preview: string | null } | null> {
-  if (pickerBackend.pickImage) return pickerBackend.pickImage();
+/** Imagem (figurinha parada) ou vídeo (figurinha animada, com o som dele). */
+async function chooseSource(): Promise<{ path: string; preview: string | null; video: boolean } | null> {
+  if (pickerBackend.pickImage) {
+    const picked = await pickerBackend.pickImage();
+    return picked ? { ...picked, video: picked.video ?? isVideoPath(picked.path) } : null;
+  }
   if (pickerBackend.native) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const path = await open({
       multiple: false,
       directory: false,
-      title: "Escolha uma imagem para a figurinha",
-      filters: [{ name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+      title: "Escolha uma imagem ou um vídeo para a figurinha",
+      filters: [
+        { name: "Imagens e vídeos", extensions: [...IMAGE_EXT, ...VIDEO_EXT] },
+        { name: "Imagens", extensions: IMAGE_EXT },
+        { name: "Vídeos", extensions: VIDEO_EXT },
+      ],
     });
-    return typeof path === "string" ? { path, preview: null } : null;
+    return typeof path === "string" ? { path, preview: null, video: isVideoPath(path) } : null;
   }
   const file = await browserPick();
   if (!file) return null;
   const path = await pickerBackend.api.saveTemp(file.name, await readBase64(file));
-  return { path, preview: URL.createObjectURL(file) };
+  const video = file.type.startsWith("video/") || isVideoPath(file.name);
+  return { path, preview: video ? null : URL.createObjectURL(file), video };
 }
 
 /** Arquivo de som: áudio, ou vídeo (o som original dele). */
@@ -139,6 +154,7 @@ export function useCreateSticker(chat: Jid, onDone: () => void): CreateState {
   const [stage, setStage] = useState<CreateState["stage"]>("idle");
   const [path, setPath] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [video, setVideo] = useState(false);
   const [sound, setSound] = useState<StickerSound | null>(null);
   const [soundStage, setSoundStage] = useState<CreateState["soundStage"]>("idle");
   const [recordSecs, setRecordSecs] = useState(0);
@@ -158,19 +174,21 @@ export function useCreateSticker(chat: Jid, onDone: () => void): CreateState {
     setStage("idle");
     setPath(null);
     setPreview(null);
+    setVideo(false);
     setSound(null);
     setSoundStage("idle");
     setRecordSecs(0);
   };
 
-  /** Converte o arquivo escolhido/gravado no som da figurinha (corta em 10 s). */
-  const loadSound = async (source: string) => {
+  /** Converte o arquivo escolhido/gravado no som da figurinha (corta em 10 s). `quiet`: vídeo sem som não é erro. */
+  const loadSound = async (source: string, quiet = false) => {
     setSoundStage("preparing");
     try {
       const note = await pickerBackend.api.prepareStickerSound(source);
       setSound({ path: note.path, durationSecs: note.durationSecs });
     } catch (e) {
-      toast.error(`Não foi possível usar esse som: ${msg(e)}`);
+      if (quiet) toast("O vídeo não tem som; a figurinha vai sem som (dá para escolher ou gravar um).");
+      else toast.error(`Não foi possível usar esse som: ${msg(e)}`);
     } finally {
       setSoundStage("idle");
     }
@@ -191,6 +209,7 @@ export function useCreateSticker(chat: Jid, onDone: () => void): CreateState {
     stage,
     path,
     preview,
+    video,
     sound,
     soundStage,
     recordSecs,
@@ -200,17 +219,20 @@ export function useCreateSticker(chat: Jid, onDone: () => void): CreateState {
       setStage("choosing");
       void (async () => {
         try {
-          const chosen = await chooseImage();
+          const chosen = await chooseSource();
           if (id !== run.current) return;
           if (!chosen) return void setStage("idle");
           setStage("converting");
+          setVideo(chosen.video);
           setPreview(chosen.preview);
-          const out = await pickerBackend.api.createSticker(chosen.path);
+          const out = chosen.video ? await pickerBackend.api.createVideoSticker(chosen.path) : await pickerBackend.api.createSticker(chosen.path);
           if (id !== run.current) return;
           const url = await fileUrl(out);
           setPath(out);
           if (url) setPreview(url);
           setStage("preview");
+          // O vídeo já traz o som: entra sozinho (dá para remover ou trocar).
+          if (chosen.video) void loadSound(chosen.path, true);
         } catch (e) {
           if (id !== run.current) return;
           toast.error(`Não foi possível criar a figurinha: ${msg(e)}`);
@@ -297,7 +319,7 @@ export function CreateStickerDialog({ state }: { state: CreateState }) {
         {state.stage === "converting" && (
           <span className="fz-xp-preview-busy">
             <Spinner />
-            Convertendo…
+            {state.video ? "Convertendo o vídeo…" : "Convertendo…"}
           </span>
         )}
         {state.sound && (
@@ -337,7 +359,10 @@ export function CreateStickerDialog({ state }: { state: CreateState }) {
         )}
       </div>
       <p className="mt-3 text-center text-[13px] text-muted">
-        A imagem vira figurinha (WebP 512 × 512). O som é opcional: um áudio, o som de um vídeo ou uma gravação, até {SOUND_MAX_SECS} s; quem receber toca no ícone para ouvir.
+        {state.video
+          ? `O vídeo vira figurinha animada (os primeiros ${SOUND_MAX_SECS} s, até 500 KB) e o som dele já vem junto; dá para trocar ou remover.`
+          : `A imagem vira figurinha (WebP 512 × 512). O som é opcional: um áudio, o som de um vídeo ou uma gravação, até ${SOUND_MAX_SECS} s.`}{" "}
+        Quem receber toca no ícone para ouvir.
       </p>
     </Modal>
   );

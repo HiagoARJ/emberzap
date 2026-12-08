@@ -66,6 +66,7 @@ installPickerBackend({
       pushLog(`${favorite ? "favoritou" : "desfavoritou"} ${id}`);
     },
     createSticker: (sourcePath: string) => cmd.create_sticker!({ sourcePath }) as Promise<string>,
+    createVideoSticker: (sourcePath: string) => cmd.create_video_sticker!({ sourcePath }) as Promise<string>,
     sendMedia: async (_chat: Jid, path: string, kind: MediaKind) => {
       pushLog(`sendMedia ${kind} ${path}`);
     },

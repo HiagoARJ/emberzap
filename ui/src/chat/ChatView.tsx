@@ -13,6 +13,7 @@ import { MessageMenu } from "./ContextMenu";
 import { Header } from "./Header";
 import { PinnedBar } from "./PinnedBar";
 import { ImageViewer, useViewer } from "./ImageViewer";
+import { PhotoViewer } from "./PhotoViewer";
 import { InfoPanel } from "./InfoPanel";
 import { phoneFromJid } from "./labels";
 import { SearchBar } from "./SearchBar";
@@ -143,6 +144,7 @@ function OpenConversation({ jid }: { jid: Jid }) {
       <AnimatePresence>{panel === "info" && <InfoPanel key="info" jid={jid} />}</AnimatePresence>
       <MessageMenu />
       <ImageViewer />
+      <PhotoViewer />
       <AlbumDialog />
     </div>
   );

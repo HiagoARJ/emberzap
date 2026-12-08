@@ -261,5 +261,10 @@ export function createMockPicker(emit: Emit, options: MockPickerOptions = {}): C
       if (!sourcePath) throw new Error("Escolha uma imagem");
       return `${String(sourcePath).replace(/\.[^.\\/]+$/, "")}-figurinha.webp`;
     },
+    create_video_sticker: async ({ sourcePath }: { sourcePath: string }) => {
+      await wait();
+      if (!sourcePath) throw new Error("Escolha um vídeo");
+      return `${String(sourcePath).replace(/\.[^.\\/]+$/, "")}-animada.webp`;
+    },
   };
 }
